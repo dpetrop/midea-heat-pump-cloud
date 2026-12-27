@@ -1,6 +1,6 @@
 # Midea Heat Pump Cloud · 0.2.1
 
-Document version: 6<br>
+Document version: 7<br>
 Last modified: 2026-12-27
 
 <img src="custom_components/midea_heat_pump_cloud/brand/icon.png" width="88" alt="Midea Heat Pump Cloud">
@@ -32,8 +32,7 @@ Read-only Home Assistant integration for Midea C3 air-to-water heat pumps connec
 *Local previews with synthetic readings and example themes. Actual appearance depends on your HA version and theme.*<br>
 *Τοπικές προεπισκοπήσεις με συνθετικές τιμές και ενδεικτικά θέματα. Η εμφάνιση εξαρτάται από την έκδοση και το θέμα του HA.*
 
-<details>
-<summary>Integration and device details · Ενσωμάτωση και αισθητήρες</summary>
+### Integration and device details · Ενσωμάτωση και αισθητήρες
 
 **Midea Heat Pump Cloud** · One device with all 48 entities, including the four optional curve readings. The screenshots show the tested 0.2.0 installation.
 
@@ -46,8 +45,6 @@ Read-only Home Assistant integration for Midea C3 air-to-water heat pumps connec
 **Πληροφορίες συσκευής και αισθητήρες** · Ενδεικτικές μετρήσεις του χειριστηρίου C3. Δες τον [πλήρη κατάλογο](docs/entities.el.md).
 
 ![C3 device model, compressor sensors, heating status and curve settings](docs/images/device-sensors.png)
-
-</details>
 
 ## Compatibility
 
