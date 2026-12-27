@@ -1,0 +1,52 @@
+{
+  "title": "Midea Heat Pump Cloud",
+  "config": {
+    "step": {
+      "user": {
+        "title": "SmartHome",
+        "description": "Χρησιμοποίησε τα στοιχεία SmartHome. Η πρόσβαση αφορά μόνο ανάγνωση.",
+        "data": {
+          "username": "Email",
+          "password": "Κωδικός SmartHome"
+        }
+      },
+      "reauth_confirm": {
+        "title": "SmartHome",
+        "description": "Χρησιμοποίησε τα στοιχεία SmartHome. Η πρόσβαση αφορά μόνο ανάγνωση.",
+        "data": {
+          "username": "Email",
+          "password": "Κωδικός SmartHome"
+        }
+      },
+      "pump": {
+        "title": "Επιλογή αντλίας",
+        "data": {
+          "pump": "Αντλία C3",
+          "name": "Όνομα",
+          "minutes": "Διάστημα ανάγνωσης σε λεπτά",
+          "curve": "Ανάγνωση σημείων αντιστάθμισης"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Δεν ήταν δυνατή η ανάγνωση του SmartHome.",
+      "invalid_auth": "Αποτυχία σύνδεσης. Έλεγξε τα στοιχεία σου.",
+      "no_pumps": "Δεν βρέθηκε συμβατή αντλία C3."
+    },
+    "abort": {
+      "already_configured": "Η αντλία έχει ήδη προστεθεί.",
+      "reauth_successful": "Η σύνδεση ενημερώθηκε."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Μετρήσεις",
+        "data": {
+          "minutes": "Διάστημα ανάγνωσης σε λεπτά",
+          "curve": "Ανάγνωση σημείων αντιστάθμισης"
+        }
+      }
+    }
+  }
+}

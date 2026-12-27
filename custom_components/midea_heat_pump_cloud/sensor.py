@@ -1,0 +1,38 @@
+"""Read-only measurements."""
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
+
+from .entity import PumpEntity
+from .fields import FIELDS
+
+CLASSES = {
+    "°C": SensorDeviceClass.TEMPERATURE,
+    "Hz": SensorDeviceClass.FREQUENCY,
+    "V": SensorDeviceClass.VOLTAGE,
+    "A": SensorDeviceClass.CURRENT,
+    "kWh": SensorDeviceClass.ENERGY,
+    "timestamp": SensorDeviceClass.TIMESTAMP,
+}
+
+
+class PumpSensor(PumpEntity, SensorEntity):
+    def __init__(self, entry, key):
+        super().__init__(entry, key)
+        kind = FIELDS[key][2]
+        self._attr_device_class = CLASSES.get(kind)
+        if kind not in ("timestamp", "mode", "code", "ratio"):
+            self._attr_native_unit_of_measurement = kind
+        if kind == "kWh":
+            self._attr_state_class = SensorStateClass.TOTAL_INCREASING
+        elif kind not in ("timestamp", "mode", "code"):
+            self._attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def native_value(self):
+        return self.reading
+
+
+async def async_setup_entry(hass, entry, async_add_entities):
+    async_add_entities(
+        PumpSensor(entry, key) for key, (page, _, kind) in FIELDS.items()
+        if kind != "binary" and (page != "2080" or entry.runtime_data.curve)
+    )

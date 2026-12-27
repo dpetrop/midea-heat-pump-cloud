@@ -1,0 +1,37 @@
+# version: 2
+# last_modified: 2026-12-27
+# Replace every prefix if your pump uses a different name.
+# Optional energy.meters mapping uses the actual daily/monthly/yearly
+# apartment electricity counters in kWh. Omit if you have no such meters.
+type: vertical-stack
+cards:
+  - type: custom:heat-pump-panel
+    panel: water
+    # Optional overrides per panel. Use your actual entity IDs.
+    # entities:
+    #   leaving_water: sensor.example_supply
+    #   returning_water: sensor.example_return
+    #   internal_pump: binary_sensor.example_pump
+    #   last_reading: sensor.example_timestamp
+    prefix: midea_heat_pump
+    stale_minutes: 12
+  - type: custom:heat-pump-panel
+    panel: plant
+    prefix: midea_heat_pump
+    stale_minutes: 12
+  - type: custom:heat-pump-panel
+    panel: curve
+    prefix: midea_heat_pump
+    stale_minutes: 12
+  - type: custom:heat-pump-panel
+    panel: modes
+    prefix: midea_heat_pump
+    stale_minutes: 12
+  - type: custom:heat-pump-panel
+    panel: energy
+    prefix: midea_heat_pump
+    stale_minutes: 12
+    # meters:
+    #   day: sensor.example_daily
+    #   month: sensor.example_monthly
+    #   year: sensor.example_yearly

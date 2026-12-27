@@ -1,0 +1,52 @@
+{
+  "title": "Midea Heat Pump Cloud",
+  "config": {
+    "step": {
+      "user": {
+        "title": "SmartHome",
+        "description": "Sign in with SmartHome. Only status queries will be sent.",
+        "data": {
+          "username": "Email",
+          "password": "SmartHome password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "SmartHome",
+        "description": "Sign in with SmartHome. Only status queries will be sent.",
+        "data": {
+          "username": "Email",
+          "password": "SmartHome password"
+        }
+      },
+      "pump": {
+        "title": "Select heat pump",
+        "data": {
+          "pump": "C3 heat pump",
+          "name": "Name",
+          "minutes": "Polling interval in minutes",
+          "curve": "Read heating curve points"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot read SmartHome.",
+      "invalid_auth": "Login failed. Check your credentials.",
+      "no_pumps": "No compatible C3 heat pump was found."
+    },
+    "abort": {
+      "already_configured": "This heat pump is already configured.",
+      "reauth_successful": "Sign-in updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Measurements",
+        "data": {
+          "minutes": "Polling interval in minutes",
+          "curve": "Read heating curve points"
+        }
+      }
+    }
+  }
+}

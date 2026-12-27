@@ -1,0 +1,43 @@
+# version: 1
+# last_modified: 2026-12-26
+# Replace midea_heat_pump with your sensor prefix before pasting.
+type: vertical-stack
+cards:
+  - type: grid
+    columns: 2
+    square: false
+    cards:
+      - type: tile
+        entity: sensor.midea_heat_pump_compressor_frequency
+        name: Compressor
+        icon: mdi:heat-pump-outline
+      - type: tile
+        entity: binary_sensor.midea_heat_pump_internal_pump
+        name: Circulator
+        icon: mdi:pump
+      - type: tile
+        entity: sensor.midea_heat_pump_leaving_water
+        name: Supply
+        icon: mdi:thermometer-water
+        color: orange
+      - type: tile
+        entity: sensor.midea_heat_pump_returning_water
+        name: Return
+        icon: mdi:thermometer-water
+        color: blue
+      - type: tile
+        entity: sensor.midea_heat_pump_heating_day_electricity
+        name: Electricity today
+      - type: tile
+        entity: sensor.midea_heat_pump_heating_month_cop
+        name: Monthly COP
+        icon: mdi:chart-line
+  - type: history-graph
+    hours_to_show: 24
+    entities:
+      - entity: sensor.midea_heat_pump_leaving_water
+        name: Supply
+      - entity: sensor.midea_heat_pump_returning_water
+        name: Return
+      - entity: sensor.midea_heat_pump_zone_1_water_target
+        name: Target

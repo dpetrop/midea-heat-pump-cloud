@@ -1,0 +1,86 @@
+"""Cloud fields with explicit page ownership and native units."""
+import math
+
+FIELDS = {
+    "t4": ("2010", "Outdoor temperature", "°C"),
+    "room_temp_set": ("2010", "Room target", "°C"),
+    "run_mode_set": ("2010", "Selected mode", "mode"),
+    "zone1_power_state": ("2010", "Zone 1 enabled", "binary"),
+    "zone1_heat_curve_state": ("2010", "Heating curve enabled", "binary"),
+    "zone1_curve_type": ("2010", "Heating curve number", "code"),
+    "eco_on_state": ("2010", "Eco", "binary"),
+    "silence_on_state": ("2010", "Silent mode", "binary"),
+    "holiday_on_state": ("2010", "Holiday", "binary"),
+    "error_code": ("2010", "Error code", "code"),
+    "error_new_code": ("2010", "Extended error code", "code"),
+    "measured": ("2010", "Last reading", "timestamp"),
+    "tempTa": ("20B0", "Room temperature Ta", "°C"),
+    "tempTwout": ("20B0", "Leaving water", "°C"),
+    "tempTwin": ("20B0", "Returning water", "°C"),
+    "iduT1s1": ("20B0", "Zone 1 water target", "°C"),
+    "compRunFreq": ("20B0", "Compressor frequency", "Hz"),
+    "fanSpeed": ("20B0", "Fan speed", "rpm"),
+    "fgDefrost": ("20B0", "Defrost", "binary"),
+    "fgPumpIOutput": ("20B0", "Internal pump", "binary"),
+    "fgHeatRun": ("20B0", "Heating active", "binary"),
+    "waterFlow": ("20B0", "Water flow", "m³/h"),
+    "oduVoltage": ("20B0", "Outdoor voltage", "V"),
+    "oduCompCurrent": ("20B0", "Compressor current", "A"),
+    "SysTotalPowerConsum": ("2F12", "Total electricity", "kWh"),
+    "SysTotalHPCapacity": ("2F12", "Total thermal output", "kWh"),
+    "SysTotalCOPEER": ("2F12", "Overall COP", "ratio"),
+    "SysInstantCopEER": ("2F12", "Instant COP", "ratio"),
+    "SysCoolElecConsum": ("2F11", "Cooling electricity", "kWh"),
+    "SysHeatDayElecConsum": ("2F11", "Heating Day electricity", "kWh"),
+    "SysHeatDayCapacity": ("2F11", "Heating Day thermal output", "kWh"),
+    "SysHeatDayCOPEER": ("2F11", "Heating Day COP", "ratio"),
+    "SysHeatWeekElecConsum": ("2F11", "Heating Week electricity", "kWh"),
+    "SysHeatWeekCapacity": ("2F11", "Heating Week thermal output", "kWh"),
+    "SysHeatWeekCOPEER": ("2F11", "Heating Week COP", "ratio"),
+    "SysHeatMonthElecConsum": ("2F11", "Heating Month electricity", "kWh"),
+    "SysHeatMonthCapacity": ("2F11", "Heating Month thermal output", "kWh"),
+    "SysHeatMonthCOPEER": ("2F11", "Heating Month COP", "ratio"),
+    "SysHeatYearElecConsum": ("2F11", "Heating Year electricity", "kWh"),
+    "SysHeatYearCapacity": ("2F11", "Heating Year thermal output", "kWh"),
+    "SysHeatYearCOPEER": ("2F11", "Heating Year COP", "ratio"),
+    "SysHeatElecConsum": ("2F11", "Heating total electricity", "kWh"),
+    "SysHeatCapacity": ("2F11", "Heating total thermal output", "kWh"),
+    "SysHeatCOPEER": ("2F11", "Heating total COP", "ratio"),
+    "t4H1": ("2080", "Heating curve outdoor point 1", "°C"),
+    "t1SetH1": ("2080", "Heating curve water point 1", "°C"),
+    "t4H2": ("2080", "Heating curve outdoor point 2", "°C"),
+    "t1SetH2": ("2080", "Heating curve water point 2", "°C"),
+}
+GROUPS = {p: [k for k, f in FIELDS.items() if f[0] == p]
+          for p in ("2010", "20B0", "2F11", "2F12", "2080")}
+
+
+def value(data, key):
+    raw = data.get(key)
+    kind = FIELDS[key][2]
+    if raw is None:
+        return None
+    if kind == "timestamp":
+        return raw
+    if kind == "binary":
+        return {"on": True, "off": False}.get(str(raw).lower())
+    if kind == "mode":
+        return raw if raw in ("heat", "cool", "auto", "off") else None
+    if key == "room_temp_set" and data.get("zone1_temp_type") != "room_temperature_type":
+        return None
+    try:
+        n = float(raw)
+    except (ValueError, TypeError):
+        return None
+    if not math.isfinite(n):
+        return None
+    if kind == "°C":
+        return n if -60 <= n <= 100 else None
+    if kind == "ratio" and not 0 < n < 100:
+        return None
+    if n < 0:
+        return None
+    return int(n) if n.is_integer() else n
+
+
+GROUPS["2010"].append("zone1_temp_type")

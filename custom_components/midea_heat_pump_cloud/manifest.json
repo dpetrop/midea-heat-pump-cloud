@@ -1,0 +1,22 @@
+{
+  "domain": "midea_heat_pump_cloud",
+  "name": "Midea Heat Pump Cloud",
+  "categories": [
+    "climate.heat_pumps_air_conditioning"
+  ],
+  "codeowners": [
+    "@dpetrop"
+  ],
+  "config_flow": true,
+  "connectivity": [
+    "cloud"
+  ],
+  "documentation": "https://github.com/dpetrop/midea-heat-pump-cloud#readme",
+  "integration_type": "device",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/dpetrop/midea-heat-pump-cloud/issues",
+  "requirements": [
+    "midea-lan==2026.12.0"
+  ],
+  "version": "0.2.1"
+}
