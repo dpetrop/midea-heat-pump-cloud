@@ -1,5 +1,5 @@
-# version: 1
-# last_modified: 2026-12-26
+# version: 2
+# last_modified: 2026-12-27
 # Replace midea_heat_pump with your sensor prefix before pasting.
 type: vertical-stack
 cards:
@@ -28,6 +28,7 @@ cards:
       - type: tile
         entity: sensor.midea_heat_pump_heating_day_electricity
         name: Electricity today
+        icon: mdi:lightning-bolt
       - type: tile
         entity: sensor.midea_heat_pump_heating_month_cop
         name: Monthly COP

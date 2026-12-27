@@ -52,3 +52,25 @@ class Package(unittest.TestCase):
         self.assertEqual(json.loads((ROOT / "hacs.json").read_bytes())["name"], manifest["name"])
         self.assertEqual(set(yaml.safe_load((ROOT / ".github/workflows/validate.yml").read_bytes())["jobs"]),
                          {"tests", "hassfest", "marketplace"})
+
+    def test_translations(self):
+        def keys(obj, path=()):
+            if isinstance(obj, dict):
+                for key, child in obj.items():
+                    yield from keys(child, (*path, key))
+            else:
+                self.assertTrue(isinstance(obj, str) and obj.strip())
+                yield path
+
+        source = json.loads((COMP / "strings.json").read_bytes())
+        for language in ("en", "el"):
+            translated = json.loads((COMP / "translations" / f"{language}.json").read_bytes())
+            self.assertEqual(set(keys(source)), set(keys(translated)))
+
+    def test_document_links(self):
+        for doc in [ROOT / "README.md", ROOT / "MARKETPLACE.md", *(ROOT / "docs").glob("*.md")]:
+            for link in re.findall(r"\]\(([^)]+)\)", doc.read_text(encoding="utf-8")):
+                if link.startswith(("#", "https://")):
+                    continue
+                target = (doc.parent / link.split("#")[0]).resolve()
+                self.assertTrue(target.is_relative_to(ROOT) and target.is_file(), link)

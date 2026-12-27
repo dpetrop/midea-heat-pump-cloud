@@ -1,6 +1,6 @@
 # Midea Heat Pump Cloud · 0.2.1
 
-Document version: 5<br>
+Document version: 6<br>
 Last modified: 2026-12-27
 
 <img src="custom_components/midea_heat_pump_cloud/brand/icon.png" width="88" alt="Midea Heat Pump Cloud">
@@ -18,6 +18,19 @@ Read-only Home Assistant integration for Midea C3 air-to-water heat pumps connec
 **Dashboard** · The [optional panels](docs/cards.md) show compressor activity, water temperatures, the weather compensation curve and heating efficiency. The layout is an example.
 
 **Πίνακας ελέγχου** · Οι [προαιρετικές κάρτες](docs/cards.md) δείχνουν τη λειτουργία του συμπιεστή, την προσαγωγή και επιστροφή νερού, την καμπύλη αντιστάθμισης και τον συντελεστή απόδοσης θέρμανσης.
+
+### Native overview · Ενσωματωμένες κάρτες HA
+
+[Use the YAML](examples/overview.yaml) with built-in Tile and History graph cards. Replace the entity IDs and paste into **Edit dashboard → Add card → Manual**. Recorder history is needed for the graph.
+
+[Το έτοιμο YAML](examples/overview.yaml) χρησιμοποιεί μόνο Tile και History graph του HA. Άλλαξε τα entity IDs και επικόλλησε στο **Edit dashboard → Add card → Manual**. Το διάγραμμα χρειάζεται ιστορικό Recorder.
+
+| Light · Desktop | Dark · Mobile |
+|---|---|
+| ![Native tiles and 24-hour water temperatures in light mode](docs/images/native-light.png) | ![Mobile view of supply, return and target in dark mode](docs/images/native-dark.png) |
+
+*Local previews with synthetic readings and example themes. Actual appearance depends on your HA version and theme.*<br>
+*Τοπικές προεπισκοπήσεις με συνθετικές τιμές και ενδεικτικά θέματα. Η εμφάνιση εξαρτάται από την έκδοση και το θέμα του HA.*
 
 <details>
 <summary>Integration and device details · Ενσωμάτωση και αισθητήρες</summary>
@@ -46,10 +59,28 @@ The SmartHome query format was tested with a KJRH-120L2 controller, model family
 
 ## Install
 
-1. Copy `custom_components/midea_heat_pump_cloud` into the Home Assistant configuration folder under `custom_components`. Avoid overwriting a different installation. Restart Home Assistant Core if the new integration does not appear.
-2. Open **Settings → Devices & services → Add integration → Midea Heat Pump Cloud**.
-3. Enter the SmartHome email and password. Choose the C3 device by model family and the last four digits of its appliance ID. Set its name and polling interval (5–60 minutes).
-4. Enable curve readings only if wanted. Use **Configure** to change the interval or curve option.
+Choose one method. The Marketplace instructions apply once a public release is available.
+
+- **Marketplace** · Open **Settings → Marketplace** and select **Midea Heat Pump Cloud** once listed, or use the published repository link before catalog inclusion. Follow the installation prompt. Home Assistant puts the integration in the correct folder automatically. Skip the manual copy. First installation supports immediate setup. After an update follow any restart prompt.
+- **Manual** · Copy the release folder `custom_components/midea_heat_pump_cloud` into your HA configuration directory under `custom_components`. Check that `custom_components/midea_heat_pump_cloud/manifest.json` exists. Restart Home Assistant Core if needed.
+
+### Setup
+
+1. Open **Settings → Devices & services → Add integration → Midea Heat Pump Cloud**.
+2. Enter your SmartHome email and password. Choose the C3 device by model family and the last four digits of its appliance ID.
+3. Choose a device name, polling interval and whether to read heating curve points. The optional [dashboard examples](docs/cards.md) are separate from both installation methods.
+
+### Polling interval
+
+Start with **5 minutes**, the default and minimum. This is the interval tested for tracking compressor operation and water temperatures. A short cycle can start and stop between samples. These readings are unsuitable for safety alerts.
+
+| Goal | Interval | Approximate polls per hour |
+|---|---|---|
+| Follow heating, circulation and defrost | 5 min | 12 |
+| Review temperature and energy trends with fewer cloud requests | 10–15 min | 4–6 |
+| Occasional totals, with less detail in history | 30–60 min | 1–2 |
+
+Change **Polling interval in minutes** under **Settings → Devices & services → Midea Heat Pump Cloud → Configure** (5–60). A normal cycle queries four tables for the whole pump. Login, discovery and the optional curve are extra. Curve values are cached for one hour and retried after 15 minutes on failure, at the next eligible poll. **Last reading** marks a successful main query and does not guarantee every optional table refreshed. For the optional graphical panels set `stale_minutes` to about twice the interval plus two minutes (12 for 5, 32 for 15). The native card needs no such setting.
 
 HA stores credentials in the local config entry. Protect HA access and backups. Never attach credentials, appliance IDs, serials, network details or raw cloud logs to issues.
 
@@ -85,7 +116,26 @@ Version 0.2.1 packages the bilingual reference, parameterized examples and offli
 
 **Δοκιμασμένο σύστημα** · Home Assistant Green, Midea MHC-V10W/D2N8-B2, χειριστήριο KJRH-120L2, C3 / 17100007, Wi-Fi 150062000019 και HMI V2.0.0.149. Οι μετρήσεις αναφοράς προέρχονται από την εγκατεστημένη 0.2.0. Το πακέτο στοχεύει σε HA 2026.12 ή νεότερο. Άλλες συσκευές C3 μπορεί να αναγνωριστούν αλλά δεν έχουν επιβεβαιωθεί. Τα κλιματιστικά τύπου AC εξαιρούνται.
 
-**Εγκατάσταση** · Αντέγραψε τον φάκελο `custom_components/midea_heat_pump_cloud` στη θέση `config/custom_components/midea_heat_pump_cloud` της εγκατάστασής σου. Αν χρειαστεί, επανεκκίνησε το Core. Άνοιξε **Settings → Devices & services → Add integration → Midea Heat Pump Cloud**. Συνδέσου με τον λογαριασμό SmartHome και επίλεξε τη συσκευή βάσει οικογένειας και τελευταίων τεσσάρων ψηφίων. Ρύθμισε όνομα, διάστημα 5–60 λεπτών και ανάγνωση καμπύλης. Άλλαξε τις επιλογές από **Configure**.
+### Εγκατάσταση
+
+Διάλεξε μία μέθοδο. Οι οδηγίες Marketplace ισχύουν μετά τη δημόσια διάθεση.
+
+- **Marketplace** · Στο **Settings → Marketplace** επίλεξε **Midea Heat Pump Cloud** μόλις καταχωριστεί ή άνοιξε τον σύνδεσμο του δημοσιευμένου repository μέχρι να ενταχθεί στον κατάλογο. Ακολούθησε τα βήματα εγκατάστασης. Το HA τοποθετεί τα αρχεία αυτόματα. Παράλειψε τη χειροκίνητη αντιγραφή. Η αρχική ρύθμιση μπορεί να γίνει αμέσως. Σε αναβάθμιση ακολούθησε τυχόν προτροπή επανεκκίνησης.
+- **Χειροκίνητα** · Αντέγραψε τον φάκελο `custom_components/midea_heat_pump_cloud` του release μέσα στο `custom_components` του HA. Επιβεβαίωσε ότι υπάρχει το `custom_components/midea_heat_pump_cloud/manifest.json`. Αν χρειαστεί επανεκκίνησε το Core.
+
+Άνοιξε **Settings → Devices & services → Add integration → Midea Heat Pump Cloud**, συνδέσου με SmartHome και επίλεξε την αντλία βάσει οικογένειας και τελευταίων τεσσάρων ψηφίων. Ρύθμισε όνομα, διάστημα και προαιρετική ανάγνωση καμπύλης. Τα [παραδείγματα καρτών](docs/cards.md) προστίθενται χωριστά και στις δύο περιπτώσεις.
+
+### Κάθε πότε να γίνεται ανάγνωση
+
+Ξεκίνησε με **5 λεπτά**. Είναι η προεπιλεγμένη και ελάχιστη τιμή που δοκιμάστηκε για συμπιεστή και θερμοκρασίες νερού. Ένας σύντομος κύκλος μπορεί να ολοκληρωθεί ανάμεσα σε δύο μετρήσεις. Μη βασίζεσαι σε αυτές για ειδοποιήσεις ασφαλείας.
+
+| Χρήση | Διάστημα | Περίπου κύκλοι ανά ώρα |
+|---|---|---|
+| Θέρμανση, κυκλοφορία και απόψυξη | 5 λεπτά | 12 |
+| Τάσεις θερμοκρασίας και ενέργειας με λιγότερα αιτήματα στο cloud | 10–15 λεπτά | 4–6 |
+| Περιστασιακός έλεγχος συνόλων με αραιότερο ιστορικό | 30–60 λεπτά | 1–2 |
+
+Στο **Settings → Devices & services → Midea Heat Pump Cloud → Configure** άλλαξε το **Polling interval in minutes** (5–60). Κάθε κανονικός κύκλος διαβάζει τέσσερις πίνακες για όλη την αντλία. Η σύνδεση, η αναζήτηση συσκευής και η προαιρετική καμπύλη απαιτούν επιπλέον αιτήματα. Το **Last reading** δείχνει επιτυχή βασική ανάγνωση, ακόμη και αν λείπει προαιρετικός πίνακας. Για τις γραφικές κάρτες όρισε το `stale_minutes` περίπου στο διπλάσιο του διαστήματος συν δύο λεπτά (12 για 5, 32 για 15). Η native κάρτα δεν χρειάζεται αυτή τη ρύθμιση.
 
 [Κατάλογος 44 βασικών και 4 προαιρετικών ενδείξεων](docs/entities.el.md) · [Παραδείγματα καρτών](docs/cards.md)
 

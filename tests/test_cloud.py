@@ -13,6 +13,66 @@ import fields
 
 
 class Tests(unittest.IsolatedAsyncioTestCase):
+    async def test_polling_schedule_and_retry(self):
+        points = dict(zip(cloud.CURVE, [-8, 41, 15, 25]))
+        attempts = iter([TimeoutError(), points, points])
+
+        async def query(code, page, keys):
+            if page != "2080":
+                return {"t4": 7} if page == "2010" else {}
+            result = next(attempts)
+            if isinstance(result, Exception):
+                raise result
+            return result
+
+        with patch.object(cloud, "SmartHomeCloud"), patch.object(cloud, "monotonic") as clock, \
+                patch.object(asyncio, "sleep", new_callable=AsyncMock):
+            client = cloud.Client(None, "", "")
+            client.devices["1"] = {}
+            client.query = AsyncMock(side_effect=query)
+            for now, curve, expect_query, expect_points in [
+                (0, True, True, False), (300, True, False, False),
+                (899, True, False, False), (900, True, True, True),
+                (1200, False, False, False), (4499, True, False, True),
+                (4500, True, True, True),
+            ]:
+                clock.return_value = now
+                client.query.reset_mock()
+                sample = await client.sample("1", fields.GROUPS, curve)
+                expected = ["2010", "20B0", "2F11", "2F12"]
+                if expect_query:
+                    expected.append("2080")
+                self.assertEqual([c.args[1] for c in client.query.await_args_list], expected)
+                self.assertEqual(sample, {"t4": 7, **(points if expect_points else {})})
+
+    async def test_failed_auth_stops_before_discovery(self):
+        with patch.object(cloud, "SmartHomeCloud") as factory:
+            client = cloud.Client(None, "", "")
+            api = factory.return_value
+            api.login = AsyncMock(return_value=False)
+            api._api_request = AsyncMock()
+            with self.assertRaises(cloud.LoginError):
+                await client.sample("1", fields.GROUPS, True)
+            api._api_request.assert_not_awaited()
+
+    async def test_missing_main_page_invalidates_device(self):
+        with patch.object(cloud, "SmartHomeCloud"):
+            client = cloud.Client(None, "", "")
+            client.devices["1"] = {}
+            client.query = AsyncMock(return_value={})
+            with self.assertRaises(cloud.CloudError):
+                await client.sample("1", fields.GROUPS, True)
+            self.assertFalse(client.devices)
+            client.query.assert_awaited_once()
+
+    def test_numeric_and_table_boundaries(self):
+        for raw in ("nan", "inf", "-inf", -61, 101):
+            self.assertIsNone(fields.value({"tempTwin": raw}, "tempTwin"))
+        self.assertEqual(fields.value({"room_temp_set": 21.5,
+                                      "zone1_temp_type": "room_temperature_type"}, "room_temp_set"), 21.5)
+        for data in ({"t4": 5}, {"cmd_type": "2010", "body": {"query_type": "2080", "t4": 5}}):
+            self.assertEqual(cloud.extract(data, "2010", ["t4"]), {})
+
     def test_metadata(self):
         for path in ROOT.rglob("*.py"):
             compile(path.read_text(encoding="utf-8"), str(path), "exec")
