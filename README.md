@@ -1,6 +1,6 @@
 # Midea Heat Pump Cloud · 0.2.1
 
-Document version: 4<br>
+Document version: 5<br>
 Last modified: 2026-12-27
 
 <img src="custom_components/midea_heat_pump_cloud/brand/icon.png" width="88" alt="Midea Heat Pump Cloud">
@@ -10,6 +10,31 @@ Last modified: 2026-12-27
 Read-only Home Assistant integration for Midea C3 air-to-water heat pumps connected to SmartHome. This independent community project uses an unofficial cloud API. It does not expose controls or issue commands to change appliance settings. It works independently of Midea AC LAN.
 
 [All 48 entities](docs/entities.md) · [Και οι 48 ενδείξεις](docs/entities.el.md) · [Cards / Κάρτες](docs/cards.md)
+
+## Screenshots · Στιγμιότυπα
+
+![Heat pump dashboard showing supply and return water, the heating curve and heating COP](docs/images/heat-pump-dashboard.png)
+
+**Dashboard** · The [optional panels](docs/cards.md) show compressor activity, water temperatures, the weather compensation curve and heating efficiency. The layout is an example.
+
+**Πίνακας ελέγχου** · Οι [προαιρετικές κάρτες](docs/cards.md) δείχνουν τη λειτουργία του συμπιεστή, την προσαγωγή και επιστροφή νερού, την καμπύλη αντιστάθμισης και τον συντελεστή απόδοσης θέρμανσης.
+
+<details>
+<summary>Integration and device details · Ενσωμάτωση και αισθητήρες</summary>
+
+**Midea Heat Pump Cloud** · One device with all 48 entities, including the four optional curve readings. The screenshots show the tested 0.2.0 installation.
+
+**Midea Heat Pump Cloud** · Η δοκιμασμένη εγκατάσταση 0.2.0 με μία συσκευή και 48 οντότητες, μαζί με τις τέσσερις προαιρετικές τιμές της καμπύλης.
+
+![Home Assistant integration overview with one device and 48 entities](docs/images/integration.png)
+
+**Device info & Sensors** · A selection of readings from the C3 controller. See the [full entity list](docs/entities.md).
+
+**Πληροφορίες συσκευής και αισθητήρες** · Ενδεικτικές μετρήσεις του χειριστηρίου C3. Δες τον [πλήρη κατάλογο](docs/entities.el.md).
+
+![C3 device model, compressor sensors, heating status and curve settings](docs/images/device-sensors.png)
+
+</details>
 
 ## Compatibility
 
