@@ -1,9 +1,11 @@
 # Midea Heat Pump Cloud · 0.2.1
 
-Document version: 7<br>
+Document version: 8<br>
 Last modified: 2026-12-27
 
 <img src="custom_components/midea_heat_pump_cloud/brand/icon.png" width="88" alt="Midea Heat Pump Cloud">
+
+[![Open in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=dpetrop&repository=midea-heat-pump-cloud&category=integration)
 
 [English](#compatibility) · [Ελληνικά](#ελληνικά) · [Marketplace](MARKETPLACE.md)
 
@@ -56,7 +58,7 @@ The SmartHome query format was tested with a KJRH-120L2 controller, model family
 
 ## Install
 
-Choose one method. The Marketplace instructions apply once a public release is available.
+Choose one method. Before catalog inclusion, use the badge above to add this custom repository as an administrator with GitHub connected.
 
 - **Marketplace** · Open **Settings → Marketplace** and select **Midea Heat Pump Cloud** once listed, or use the published repository link before catalog inclusion. Follow the installation prompt. Home Assistant puts the integration in the correct folder automatically. Skip the manual copy. First installation supports immediate setup. After an update follow any restart prompt.
 - **Manual** · Copy the release folder `custom_components/midea_heat_pump_cloud` into your HA configuration directory under `custom_components`. Check that `custom_components/midea_heat_pump_cloud/manifest.json` exists. Restart Home Assistant Core if needed.
@@ -115,7 +117,7 @@ Version 0.2.1 packages the bilingual reference, parameterized examples and offli
 
 ### Εγκατάσταση
 
-Διάλεξε μία μέθοδο. Οι οδηγίες Marketplace ισχύουν μετά τη δημόσια διάθεση.
+Διάλεξε μία μέθοδο. Μέχρι την ένταξη στον κατάλογο, πάτησε το κουμπί Marketplace στην αρχή της σελίδας για να προσθέσεις το repository ως διαχειριστής με συνδεδεμένο λογαριασμό GitHub.
 
 - **Marketplace** · Στο **Settings → Marketplace** επίλεξε **Midea Heat Pump Cloud** μόλις καταχωριστεί ή άνοιξε τον σύνδεσμο του δημοσιευμένου repository μέχρι να ενταχθεί στον κατάλογο. Ακολούθησε τα βήματα εγκατάστασης. Το HA τοποθετεί τα αρχεία αυτόματα. Παράλειψε τη χειροκίνητη αντιγραφή. Η αρχική ρύθμιση μπορεί να γίνει αμέσως. Σε αναβάθμιση ακολούθησε τυχόν προτροπή επανεκκίνησης.
 - **Χειροκίνητα** · Αντέγραψε τον φάκελο `custom_components/midea_heat_pump_cloud` του release μέσα στο `custom_components` του HA. Επιβεβαίωσε ότι υπάρχει το `custom_components/midea_heat_pump_cloud/manifest.json`. Αν χρειαστεί επανεκκίνησε το Core.
