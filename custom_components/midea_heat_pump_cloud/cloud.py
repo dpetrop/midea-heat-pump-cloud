@@ -61,6 +61,9 @@ class Client:
     async def discover(self):
         api = self.api
         if not await api.login():
+            # No reply, or a success code with an unusable payload: retry.
+            if api.last_api_code in (None, 0):
+                raise CloudError
             raise LoginError
         data = await api._api_request(
             "/v1/appliance/user/list/get", api._make_general_data()

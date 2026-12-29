@@ -6,6 +6,8 @@ import sys
 import unittest
 from unittest.mock import AsyncMock, patch
 
+from aiohttp import ClientConnectionError
+
 ROOT = Path(__file__).resolve().parents[1] / "custom_components" / "midea_heat_pump_cloud"
 sys.path.insert(0, str(ROOT))
 import cloud
@@ -45,11 +47,60 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual([c.args[1] for c in client.query.await_args_list], expected)
                 self.assertEqual(sample, {"t4": 7, **(points if expect_points else {})})
 
+    async def test_login_outage_is_not_auth_failure(self):
+        # Exercise the pinned library, replacing only the HTTP transport.
+        session = AsyncMock()
+        client = cloud.Client(session, "test@example.invalid", "synthetic")
+        for error in (TimeoutError(), ClientConnectionError("offline")):
+            with self.subTest(error=type(error).__name__):
+                session.request.side_effect = error
+                with self.assertLogs("midealan.cloud", level="WARNING"):
+                    with self.assertRaises(cloud.CloudError) as caught:
+                        await client.discover()
+                # LoginError subclasses CloudError, so assert the exact type.
+                self.assertIs(type(caught.exception), cloud.CloudError)
+                self.assertIsNone(client.api.last_api_code)
+                self.assertFalse(client.devices)
+
+    async def test_unusable_success_response_is_not_auth_failure(self):
+        session = AsyncMock()
+        session.request.return_value.read.return_value = b'{"code":0,"data":{}}'
+        client = cloud.Client(session, "test@example.invalid", "synthetic")
+        with self.assertLogs("midealan.cloud", level="WARNING"):
+            with self.assertRaises(cloud.CloudError) as caught:
+                await client.discover()
+        self.assertIs(type(caught.exception), cloud.CloudError)
+        self.assertEqual(client.api.last_api_code, 0)
+
+    async def test_login_recovers_after_main_query_and_outage(self):
+        with patch.object(cloud, "SmartHomeCloud") as factory, \
+                patch.object(asyncio, "sleep", new_callable=AsyncMock):
+            client = cloud.Client(None, "", "")
+            client.devices["1"] = {}
+            api = factory.return_value
+            api.login = AsyncMock(side_effect=[False, True])
+            api.last_api_code = None
+            api._security.aes_decrypt.return_value = "0" * 32
+            api._api_request = AsyncMock(return_value={
+                "list": [{"type": "0xc3", "id": 1, "sn": "mock"}]
+            })
+            client.query = AsyncMock(side_effect=[{}, {"t4": 9}, {}, {}, {}])
+            with self.assertRaises(cloud.CloudError):
+                await client.sample("1", fields.GROUPS, False)
+            self.assertFalse(client.devices)
+            with self.assertRaises(cloud.CloudError) as caught:
+                await client.sample("1", fields.GROUPS, False)
+            self.assertIs(type(caught.exception), cloud.CloudError)
+            api._api_request.assert_not_awaited()
+            self.assertEqual(await client.sample("1", fields.GROUPS, False), {"t4": 9})
+            self.assertEqual(api.login.await_count, 2)
+
     async def test_failed_auth_stops_before_discovery(self):
         with patch.object(cloud, "SmartHomeCloud") as factory:
             client = cloud.Client(None, "", "")
             api = factory.return_value
             api.login = AsyncMock(return_value=False)
+            api.last_api_code = 1234  # Synthetic rejection from SmartHome
             api._api_request = AsyncMock()
             with self.assertRaises(cloud.LoginError):
                 await client.sample("1", fields.GROUPS, True)
