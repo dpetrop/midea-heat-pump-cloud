@@ -9,7 +9,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .cloud import Client, DOMAIN, LoginError, PENDING_CLIENTS
+from .cloud import Client, DOMAIN, LoginError, PENDING_CLIENTS, failure_summary
 from .fields import GROUPS
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
@@ -37,11 +37,7 @@ class PumpCoordinator(DataUpdateCoordinator):
         except LoginError:
             raise ConfigEntryAuthFailed("Check SmartHome credentials") from None
         except Exception:
-            report = self.client.report
-            reason = report["pages"].get("2010", {}).get("status")
-            stage = report["stage"]
-            if stage == "main_query" and reason:
-                stage = f"2010: {reason}"
+            stage = failure_summary(self.client.report)
             raise UpdateFailed(f"SmartHome data unavailable ({stage})") from None
         data["measured"] = dt_util.utcnow()
         return data

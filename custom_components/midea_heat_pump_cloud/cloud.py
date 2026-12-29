@@ -20,44 +20,105 @@ class LoginError(CloudError):
     """SmartHome did not accept the login."""
 
 
-def extract(response, page, fields, report=None):
-    """Only keep expected scalar fields from a confirmed response table."""
+def failure_summary(report):
+    """Short, value-free reason for the setup card when diagnostics are hidden."""
+    if report["stage"] != "main_query":
+        return report["stage"]
+    parts = []
+    for label in ("default", "2010"):
+        page = report["pages"].get(label)
+        if not page:
+            continue
+        detail = page["status"]
+        if "shape" in page:
+            detail += "/" + page["shape"]
+        if "fields" in page:
+            detail += f"/known={len(page['fields'])}/other={page['unrecognized_count']}"
+        if "main_signature" in page and page.get("fields"):
+            hints = {"run_mode_set": "mode", "zone1_power_state": "zone",
+                     "zone1_heat_curve_state": "curve", "t4": "t4"}
+            keys = [name for key, name in hints.items() if key in page["fields"]]
+            if keys:
+                detail += "/" + "+".join(keys)
+        parts.append(f"{label}: {detail}")
+    return "; ".join(parts) or "main_query"
+
+
+def extract(response, page, fields, report=None, *, variant=False, infer=False):
+    """Require a table marker or a corroborated, model-specific main response."""
     tables = set()
     values = {}
     unknown = 0
+    shape = "object"
+    malformed = False
+    signatures = 0
     names = {key.lower(): key for key in fields}
 
     def visit(data, depth):
-        nonlocal unknown
+        nonlocal unknown, shape, malformed, signatures
         if depth > 5:
+            malformed = True
             return
-        if isinstance(data, str) and data.strip().startswith("{"):
+        if isinstance(data, str) and data.strip().startswith(("{", "[")):
             try:
                 data = json.loads(data)
+                shape = "json"
             except ValueError:
+                shape = "invalid_json"
+                malformed = True
                 return
-        if not isinstance(data, dict):
+        if variant and isinstance(data, list):
+            shape = "list"
+            if len(data) == 1:
+                visit(data[0], depth + 1)
+            else:
+                malformed = True
             return
+        if not isinstance(data, dict):
+            if variant:
+                shape = "scalar"
+            return
+        if variant and page == "2010":
+            # Never combine weak signals from separate nested objects.
+            local = {k.lower(): v for k, v in data.items()}
+            if (local.get("run_mode_set") in ("heat", "cool", "auto", "off")
+                    and local.get("zone1_power_state") in ("on", "off")
+                    and local.get("zone1_heat_curve_state") in ("on", "off")):
+                signatures += 1
         for key, value in data.items():
             k = key.lower()
-            if k in ("status", "data", "result", "body", "response", "devicestatus"):
+            if k in ("status", "data", "result", "body", "response", "devicestatus") or (
+                variant and k in ("device_status", "payload")
+            ):
                 visit(value, depth + 1)
-            elif k in ("u16_table", "cmd_type", "query_type"):
-                code = str(value).upper().removeprefix("0X")
+            elif k in ("u16_table", "cmd_type", "query_type") or (
+                variant and k in ("u16table", "cmdtype", "querytype")
+            ):
+                code = str(value).strip().upper().removeprefix("0X")
                 if code == str(int(page, 16)):
                     code = page
                 if len(code) == 4:
                     tables.add(code)
+                else:
+                    malformed = True
             elif k in names and type(value) in (str, float, int):
+                if names[k] in values and values[names[k]] != value:
+                    malformed = True
                 values[names[k]] = value
             else:
                 unknown += 1
 
     visit(response, 0)
+    signature = variant and page == "2010" and not tables and not malformed and signatures == 1
+    inferred = signature and infer
     if report is not None:
         # Never copy unrecognized keys, field values or exception text.
         if response is None:
             status = "no_response"
+        elif variant and malformed:
+            status = "ambiguous_reply"
+        elif inferred:
+            status = "inferred_2010"
         elif not tables:
             status = "missing_table"
         elif tables != {page}:
@@ -72,7 +133,12 @@ def extract(response, page, fields, report=None):
             fields=sorted(values),
             unrecognized_count=unknown,
         )
-    return values if tables == {page} else {}
+        if variant and status != "ok":
+            report["shape"] = shape
+            report["main_signature"] = signature
+    if variant and malformed:
+        return {}
+    return values if tables == {page} or inferred else {}
 
 
 class Client:
@@ -133,7 +199,12 @@ class Client:
         except TimeoutError:
             page_report["status"] = "timeout"
             raise
-        result = extract(response, page, fields, page_report)
+        variant = self.model_families.get(code) == "17100003"
+        first = self.report["pages"].get("default", {})
+        result = extract(
+            response, page, fields, page_report, variant=variant,
+            infer=explicit and first.get("main_signature", False),
+        )
         if response is None:
             # midea-lan also returns None for API failures and invalid payloads.
             api_code = self.api.last_api_code
@@ -164,7 +235,7 @@ class Client:
         if not result:
             # A valid but incompatible response does not invalidate a session.
             if pages.get("2010", {}).get("status") not in (
-                "missing_table", "unexpected_table", "no_known_fields"
+                "missing_table", "unexpected_table", "no_known_fields", "ambiguous_reply"
             ):
                 self.devices.clear()
             raise CloudError

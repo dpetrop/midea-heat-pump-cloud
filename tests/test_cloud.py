@@ -137,6 +137,71 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(client.report["pages"]["2010"]["status"], status)
                 self.assertNotIn("default", client.report["pages"])
 
+    async def r290_sample(self, first, second, model="17100003"):
+        with patch.object(cloud, "SmartHomeCloud") as factory, \
+                patch.object(asyncio, "sleep", new_callable=AsyncMock):
+            client = cloud.Client(None, "", "")
+            client.devices["1"] = {}
+            client.model_families["1"] = model
+            api = factory.return_value
+            api._api_request = AsyncMock(side_effect=[
+                first, second, {"tempTwin": 11},
+                {"cmd_type": "2F11", "SysHeatDayElecConsum": 2}, None,
+            ])
+            try:
+                result = await client.sample("1", fields.GROUPS, False)
+            except cloud.CloudError:
+                result = None
+            return result, client.report, api._api_request.await_count
+
+    async def test_r290_two_independent_signatures(self):
+        data = {"run_mode_set": "heat", "zone1_power_state": "on",
+                "zone1_heat_curve_state": "off"}
+        result, report, count = await self.r290_sample(
+            {"status": dict(data, t4=6)}, {"payload": json.dumps([dict(data, t4=7)])}
+        )
+        self.assertEqual(count, 5)
+        self.assertEqual(result, dict(data, t4=7, SysHeatDayElecConsum=2))
+        self.assertEqual(report["pages"]["2010"]["status"], "inferred_2010")
+        self.assertNotIn("tempTwin", result)
+
+    async def test_r290_rejects_ambiguous_markerless_data(self):
+        data = {"run_mode_set": "heat", "zone1_power_state": "on",
+                "zone1_heat_curve_state": "off"}
+        for bad in [
+            {}, {"t4": 9}, dict(data, run_mode_set="invalid"),
+            dict(data, cmd_type="20B0"), dict(data, queryType=""),
+            dict(data, status={"zone1_power_state": "off"}),
+            {"status": [data, data]}, {"body": "{bad json"},
+            {"status": {"run_mode_set": "heat"}, "data": {
+                "zone1_power_state": "on", "zone1_heat_curve_state": "off"}},
+        ]:
+            for a, b in ((bad, data), (data, bad)):
+                with self.subTest(a=a, b=b):
+                    result, _, count = await self.r290_sample(a, b)
+                    self.assertIsNone(result)
+                    self.assertLessEqual(count, 2)
+        result, _, count = await self.r290_sample(data, data, "17100007")
+        self.assertIsNone(result)
+        self.assertEqual(count, 1)
+
+    def test_r290_explicit_table_wrappers(self):
+        for key in ("cmdType", "queryType", "u16Table"):
+            payload = {"device_status": json.dumps([{key: " 0x2010 ", "t4": 7}])}
+            self.assertEqual(cloud.extract(payload, "2010", ["t4"], variant=True), {"t4": 7})
+            self.assertEqual(cloud.extract(payload, "2010", ["t4"]), {})
+
+    async def test_r290_card_error_is_safe(self):
+        result, report, count = await self.r290_sample(
+            {"private-key": "private-device"}, {"status": '{"t4":8,"token":"private"}'}
+        )
+        self.assertIsNone(result)
+        self.assertEqual(count, 2)
+        self.assertEqual(cloud.failure_summary(report),
+                         "default: missing_table/object/known=0/other=1; "
+                         "2010: missing_table/json/known=1/other=1/t4")
+        self.assertNotIn("private", json.dumps(report))
+
     async def test_polling_schedule_and_retry(self):
         points = dict(zip(cloud.CURVE, [-8, 41, 15, 25]))
         attempts = iter([TimeoutError(), points, points])

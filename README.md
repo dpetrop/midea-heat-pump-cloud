@@ -1,6 +1,6 @@
-# Midea Heat Pump Cloud · 0.2.3
+# Midea Heat Pump Cloud · 0.2.4
 
-Document version: 11<br>
+Document version: 12<br>
 Last modified: 2026-12-29
 
 <img src="custom_components/midea_heat_pump_cloud/brand/icon.png" width="88" alt="Midea Heat Pump Cloud">
@@ -105,6 +105,8 @@ Run `python -m pip install midea-lan==2026.12.0 PyYAML` in an isolated environme
 
 ## Diagnostics
 
+**Experimental R290 support (17100003).** If both the default and explicit responses omit the table ID, each must independently contain a recognized operating mode, Zone 1 power state and heating curve switch together. Conflicting or malformed markers are rejected. Optional readings still need their own table IDs. A failed setup shows a compact summary for each attempt, including the response format, field counts and recognized hints (`mode`, `zone`, `curve`, `t4`) without values. Share that message if the diagnostics menu is unavailable.
+
 Initial setup reuses the discovery session. SmartHome may still sign out another client on the same account. For C3 / 17100003 only, if the default response lacks a table marker or identifies another table, the integration requests table `2010` explicitly once. The summary shows both `default` and `2010` in this case. A cloud error or timeout does not trigger this extra request.
 
 Open **Settings → Devices & services → Midea Heat Pump Cloud**. On the affected entry, select **⋮ → Download diagnostics**. If setup is retrying and the option is missing, share only the short failure reason shown by Home Assistant (for example, `2010: unexpected_table`).
@@ -122,6 +124,8 @@ The package includes bilingual documentation, configurable examples and offline 
 ## Ελληνικά
 
 ### Διαγνωστικά
+
+**Πειραματική υποστήριξη R290 (17100003).** Αν λείπει ο κωδικός πίνακα και στις δύο απαντήσεις, καθεμία πρέπει να περιέχει μαζί αναγνωρίσιμη λειτουργία, κατάσταση ζώνης 1 και διακόπτη καμπύλης αντιστάθμισης. Αντικρουόμενοι ή μη έγκυροι δείκτες απορρίπτονται. Οι προαιρετικές μετρήσεις απαιτούν ακόμη τον δικό τους κωδικό πίνακα. Αν η εγκατάσταση αποτύχει και δεν υπάρχει μενού διαγνωστικών, αρκεί η σύντομη σύνοψη με τη μορφή απάντησης, το πλήθος πεδίων και τις ενδείξεις `mode`, `zone`, `curve`, `t4` που αναγνωρίστηκαν, χωρίς τις τιμές τους.
 
 Η αρχική εγκατάσταση χρησιμοποιεί την ίδια συνεδρία με την αναζήτηση συσκευών. Το SmartHome μπορεί ακόμη να αποσυνδέσει άλλη εφαρμογή του ίδιου λογαριασμού. Μόνο για C3 / 17100003, αν η πρώτη απάντηση δεν αναφέρει πίνακα ή αναφέρει διαφορετικό πίνακα, η ενσωμάτωση ζητά ρητά τον `2010` μία φορά. Τότε η αναφορά δείχνει και `default` και `2010`. Το επιπλέον αίτημα δεν γίνεται σε σφάλμα cloud ή λήξη χρόνου αναμονής.
 
