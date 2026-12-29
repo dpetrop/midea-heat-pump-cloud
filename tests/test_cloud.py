@@ -26,7 +26,8 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result, {"t4": "private-value"})
             self.assertEqual(report, {
                 "status": "ok", "tables": ["2010"], "fields": ["t4"],
-                "unrecognized_count": 2,
+                "unrecognized_count": 2, "unknown_count": 2,
+                "groups": {"2010": {"t4": "string"}}, "technical_candidates": {},
             })
 
     def test_diagnostics_reject_unconfirmed_tables(self):
@@ -161,6 +162,90 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                     eco_on_state="off", silence_on_state="off", holiday_on_state="off",
                     error_code=0, error_new_code=0)
 
+    def test_group_discovery_on_every_page(self):
+        for page, keys in fields.GROUPS.items():
+            report = {}
+            payload = dict(cmd_type=page, t4=-3, TEMPTWIN=19.5, SysHeatDayCapacity="8",
+                           SysTotalPowerConsum=None, t4H1=True, tempT5="private",
+                           waterPressure=1, privateSerial="private", tempT5_private=9,
+                           userEmail="private", measured="private", zone2_power_state=False)
+            cloud.extract(payload, page, keys, report)
+            self.assertEqual(report["groups"], {
+                "2010": {"t4": "integer"}, "20B0": {"tempTwin": "float"},
+                "2F11": {"SysHeatDayCapacity": "string"},
+                "2F12": {"SysTotalPowerConsum": "null"}, "2080": {"t4H1": "boolean"}})
+            self.assertEqual(report["technical_candidates"], {
+                "tempT5": "string", "waterPressure": "integer", "zone2_power_state": "boolean"})
+            self.assertEqual(report["unknown_count"], 7)
+            self.assertNotIn("private", json.dumps(report))
+            self.assertNotIn("userEmail", json.dumps(report))
+
+    async def mixed_sample(self, default, optional, model="17100003", curve=False):
+        with patch.object(cloud, "SmartHomeCloud"), patch.object(asyncio, "sleep", new_callable=AsyncMock):
+            client = cloud.Client(None, "", "")
+            client.devices["1"] = {}
+            client.model_families["1"] = model
+            client.api._api_request = AsyncMock(side_effect=[default, *optional])
+            result = await client.sample("1", fields.GROUPS, curve)
+            self.assertEqual(client.api._api_request.await_count, 4 + int(curve))
+            return result, client.report["pages"]
+
+    async def test_r290_mixed_default_and_empty_pages(self):
+        extra = dict(tempTwin=21, fgDefrost="off", compRunFreq=0,
+                     SysHeatDayCapacity=22, SysTotalPowerConsum=51)
+        data = dict(self.main_fields(), **extra, **{f"private{i}": 1 for i in range(50)})
+        result, pages = await self.mixed_sample({"status": json.dumps(data)},
+                                                [{}, {"cmd_type": "2F11"}, {"data": {}}])
+        self.assertEqual(result, dict(self.main_fields(), **extra))
+        self.assertEqual(pages["2010"]["unrecognized_count"], 55)
+        self.assertEqual(pages["2010"]["unknown_count"], 50)
+        self.assertEqual(pages["20B0"]["from_default"], ["compRunFreq", "fgDefrost", "tempTwin"])
+        self.assertNotIn("private", json.dumps(pages))
+
+    async def test_direct_page_wins_and_no_r32_fallback(self):
+        data = dict(self.main_fields(), cmd_type="2010", tempTwin=25, compRunFreq=3,
+                    SysHeatDayCapacity=12)
+        for model in ("17100003", "17100007", "other"):
+            result, pages = await self.mixed_sample(data, [{"cmd_type": "20B0", "tempTwin": 17},
+                                                          {}, {}], model)
+            self.assertEqual(result["tempTwin"], 17)
+            self.assertNotIn("compRunFreq", result)
+            self.assertEqual("SysHeatDayCapacity" in result, model == "17100003")
+            self.assertIn("20B0", pages["2010"]["groups"])
+
+    async def test_no_fallback_on_failure_or_ambiguous_page(self):
+        for response in (None, TimeoutError(), {"cmd_type": "2F11"}, {"status": "{bad"},
+                         {"tempTwin": 9}, {"error": 1}, {"tempTwin": None}, "bad"):
+            result, pages = await self.mixed_sample(dict(self.main_fields(), tempTwin=15),
+                                                    [response, {}, {}])
+            self.assertNotIn("tempTwin", result)
+            self.assertNotIn("from_default", pages["20B0"])
+
+    async def test_reject_invalid_duplicate_and_unrelated_values(self):
+        data = dict(self.main_fields(), tempTwin=999, tempTwout="nan", waterFlow=-1,
+                    fgDefrost="bad", compRunFreq=True, fanSpeed=300, FANSPEED=310,
+                    SysInstantCopEER=200, SysHeatDayCapacity="overflow", tempT5=21)
+        result, _ = await self.mixed_sample({"status": data, "payload": {"tempTa": 12}},
+                                            [{}, {}, {}])
+        self.assertEqual(result, self.main_fields())
+
+    async def test_curve_requires_opt_in_and_complete_points(self):
+        points = dict(t4H1=-3, t4H2=16, t1SetH1=36, t1SetH2=26)
+        for enabled, complete in ((False, True), (True, False), (True, True)):
+            data = dict(self.main_fields(), **(points if complete else {"t4H1": -3}))
+            result, _ = await self.mixed_sample(data, [{}, {}, {}, {}], curve=enabled)
+            self.assertEqual(result, dict(self.main_fields(), **(points if enabled and complete else {})))
+
+    async def test_no_stale_fallback_after_refresh(self):
+        with patch.object(cloud, "SmartHomeCloud"), patch.object(asyncio, "sleep", new_callable=AsyncMock):
+            client = cloud.Client(None, "", "")
+            client.devices["1"] = {}
+            client.model_families["1"] = "17100003"
+            client.api._api_request = AsyncMock(side_effect=[
+                dict(self.main_fields(), tempTwin=12), {}, {}, {}, self.main_fields(), {}, {}, {}])
+            self.assertIn("tempTwin", await client.sample("1", fields.GROUPS, False))
+            self.assertNotIn("tempTwin", await client.sample("1", fields.GROUPS, False))
+
     async def test_r290_complete_default_without_table(self):
         data = self.main_fields()
         extra = {f"private{i}": "private-value" for i in range(55)}
@@ -247,7 +332,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         points = dict(zip(cloud.CURVE, [-8, 41, 15, 25]))
         attempts = iter([TimeoutError(), points, points])
 
-        async def query(code, page, keys):
+        async def query(code, page, keys, *, extras=None):
             if page != "2080":
                 return {"t4": 7} if page == "2010" else {}
             result = next(attempts)
@@ -385,7 +470,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         with patch.object(cloud, "SmartHomeCloud"), patch.object(asyncio, "sleep", new_callable=AsyncMock):
             client = cloud.Client(None, "", "")
             client.devices["1"] = {}
-            async def query(code, page, keys):
+            async def query(code, page, keys, *, extras=None):
                 if page == "20B0":
                     raise TimeoutError
                 return {"2010": {"t4": 0}, "2080": {"t4H1": -3}}.get(page, {})

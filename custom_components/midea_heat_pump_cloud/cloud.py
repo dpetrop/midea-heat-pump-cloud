@@ -6,6 +6,11 @@ from time import monotonic
 
 from midealan.cloud import SmartHomeCloud
 
+if __package__:
+    from .fields import GROUPS, value as reading
+else:  # Standalone offline tests
+    from fields import GROUPS, value as reading
+
 DOMAIN = "midea_heat_pump_cloud"
 NAME = "Midea Heat Pump Cloud"
 PENDING_CLIENTS = f"{DOMAIN}_pending_clients"
@@ -44,6 +49,50 @@ def failure_summary(report):
     return "; ".join(parts) or "main_query"
 
 
+_INDEX = {key.lower(): (group, key) for group, keys in GROUPS.items()
+          for key in keys if key != "measured"}
+# Closed vocabulary only. Never echo arbitrary keys, even if they look technical.
+_TECHNICAL = {
+    key.lower(): key for key in (
+        "tempT1", "tempT2", "tempT2B", "tempT3", "tempT4", "tempT5", "tempTh",
+        "tempTp", "tempTbt1", "tempTbt2", "tempTsolar", "tempTw2", "tempT1B",
+        "zone2_power_state", "zone2_temp_type", "zone2_heat_curve_state",
+        "zone2_curve_type", "dhw_power_state", "dhw_temp_set", "water_temp_set",
+        "zone1_water_temp_set", "zone2_water_temp_set", "pumpSpeed", "waterPressure",
+    )
+}
+
+
+def _observe(summary, key, raw):
+    kind = {str: "string", float: "float", int: "integer", bool: "boolean",
+            list: "array", dict: "object", type(None): "null"}.get(type(raw), "other")
+    if key in _INDEX:
+        group, name = _INDEX[key]
+        target = summary["groups"].setdefault(group, {})
+    else:
+        summary["unknown_count"] += 1
+        if key not in _TECHNICAL:
+            return
+        target, name = summary["technical_candidates"], _TECHNICAL[key]
+    target[name] = kind if target.get(name, kind) == kind else "mixed"
+
+
+def _validated_extras(data):
+    extras = {}
+    for key, raw in data.items():
+        if key not in _INDEX or type(raw) not in (str, float, int):
+            continue
+        group, name = _INDEX[key]
+        if group == "2010":
+            continue
+        try:
+            if reading({name: raw}, name) is not None:
+                extras.setdefault(group, {})[name] = raw
+        except OverflowError:
+            continue
+    return extras
+
+
 # Only actual main-page fields count. "measured" is generated locally.
 _R290_MAIN = frozenset({
     "t4", "room_temp_set", "run_mode_set", "zone1_power_state",
@@ -60,7 +109,7 @@ def _valid_outdoor(raw):
 
 
 def extract(response, page, fields, report=None, *, variant=False, infer=False,
-            default_query=False):
+            default_query=False, extras=None):
     """Require a table marker or a corroborated, model-specific main response."""
     tables = set()
     values = {}
@@ -69,6 +118,10 @@ def extract(response, page, fields, report=None, *, variant=False, infer=False,
     malformed = False
     signatures = 0
     complete_objects = 0
+    observed = {"groups": {}, "unknown_count": 0, "technical_candidates": {}}
+    candidates = []
+    seen_extras = set()
+    duplicates = set()
     names = {key.lower(): key for key in fields}
 
     def visit(data, depth):
@@ -107,6 +160,8 @@ def extract(response, page, fields, report=None, *, variant=False, infer=False,
                     and all(type(local[k]) in (str, float, int) for k in _R290_MAIN)
                     and (recognized or _valid_outdoor(local["t4"]))):
                 complete_objects += 1
+            if default_query and extras is not None and _R290_MAIN.intersection(local):
+                candidates.append(local)
         for key, value in data.items():
             k = key.lower()
             if k in ("status", "data", "result", "body", "response", "devicestatus") or (
@@ -123,12 +178,18 @@ def extract(response, page, fields, report=None, *, variant=False, infer=False,
                     tables.add(code)
                 else:
                     malformed = True
-            elif k in names and type(value) in (str, float, int):
+            else:
+                _observe(observed, k, value)
+                if k in _INDEX and _INDEX[k][0] != "2010":
+                    if k in seen_extras:
+                        duplicates.add(k)
+                    seen_extras.add(k)
+                if k not in names or type(value) not in (str, float, int):
+                    unknown += 1
+                    continue
                 if names[k] in values and values[names[k]] != value:
                     malformed = True
                 values[names[k]] = value
-            else:
-                unknown += 1
 
     visit(response, 0)
     signature = variant and page == "2010" and not tables and not malformed and signatures == 1
@@ -159,13 +220,25 @@ def extract(response, page, fields, report=None, *, variant=False, infer=False,
             tables=sorted(t for t in tables if re.fullmatch(r"[0-9A-F]{4}", t))[:8],
             fields=sorted(values),
             unrecognized_count=unknown,
+            **observed,
         )
         if variant and status != "ok":
             report["shape"] = shape
             report["main_signature"] = signature
     if variant and malformed:
         return {}
-    return values if tables == {page} or inferred or complete_default else {}
+    accepted = tables == {page} or inferred or complete_default
+    if accepted and values and len(candidates) == 1:
+        # Only same-object, same-poll readings from the accepted R290 default.
+        extras.update(_validated_extras({k: v for k, v in candidates[0].items()
+                                         if k not in duplicates}))
+    return values if accepted else {}
+
+
+def _empty_page(report):
+    return (report.get("status") in ("missing_table", "no_known_fields")
+            and report.get("shape") in ("object", "list", "json")
+            and not report.get("groups") and not report.get("unknown_count"))
 
 
 class Client:
@@ -175,6 +248,7 @@ class Client:
         self.model_families = {}
         self.curve = {}
         self.next_curve = 0
+        self.curve_empty = False
         self.report = {"stage": "pending", "pages": {}}
 
     async def discover(self):
@@ -215,7 +289,7 @@ class Client:
             }
         return labels
 
-    async def query(self, code, page, fields, *, explicit=False):
+    async def query(self, code, page, fields, *, explicit=False, extras=None):
         query = {"query_type": int(page, 16)} if explicit or page != "2010" else {}
         data = dict(self.devices[code], command={"query": query})
         page_report = {"status": "request_failed"}
@@ -230,7 +304,7 @@ class Client:
         first = self.report["pages"].get("default", {})
         result = extract(
             response, page, fields, page_report, variant=variant,
-            default_query=not query,
+            default_query=not query, extras=extras,
             infer=explicit and first.get("main_signature", False),
         )
         if response is None:
@@ -248,7 +322,8 @@ class Client:
         if code not in self.devices:
             raise CloudError
         self.report["stage"] = "main_query"
-        result = await self.query(code, "2010", groups["2010"])
+        extras = {}
+        result = await self.query(code, "2010", groups["2010"], extras=extras)
         pages = self.report["pages"]
         if (
             not result
@@ -271,7 +346,11 @@ class Client:
         for page in ("20B0", "2F11", "2F12"):
             await asyncio.sleep(2)
             try:
-                result.update(await self.query(code, page, groups[page]))
+                direct = await self.query(code, page, groups[page])
+                result.update(direct)
+                if not direct and extras.get(page) and _empty_page(pages[page]):
+                    result.update(extras[page])
+                    pages[page]["from_default"] = sorted(extras[page])
             except Exception:
                 # A missing optional table must not invalidate the other sensors.
                 continue
@@ -282,11 +361,15 @@ class Client:
                     self.curve = await self.query(code, "2080", CURVE)
                 except Exception:
                     self.curve = {}
+                self.curve_empty = _empty_page(pages.get("2080", {}))
                 self.next_curve = monotonic() + (3600 if self.curve else 900)
             else:
                 self.report["pages"]["2080"] = {
                     "status": "cached" if self.curve else "retry_pending"
                 }
             result.update(self.curve)
+            if self.curve_empty and not self.curve and set(extras.get("2080", {})) == set(CURVE):
+                result.update(extras["2080"])
+                pages["2080"]["from_default"] = sorted(CURVE)
         self.report["stage"] = "complete"
         return result

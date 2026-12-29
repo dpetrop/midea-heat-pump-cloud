@@ -1,6 +1,6 @@
-# Midea Heat Pump Cloud · 0.2.5
+# Midea Heat Pump Cloud · 0.2.6
 
-Document version: 13<br>
+Document version: 14<br>
 Last modified: 2026-12-29
 
 <img src="custom_components/midea_heat_pump_cloud/brand/icon.png" width="88" alt="Midea Heat Pump Cloud">
@@ -105,13 +105,13 @@ Run `python -m pip install midea-lan==2026.12.0 PyYAML` in an isolated environme
 
 ## Diagnostics
 
-**Experimental R290 support (17100003).** A default response without a table ID can supply the main readings if a single object contains all 12 expected fields and either a valid outdoor temperature or recognized mode, Zone 1 power and heating curve states. Diagnostics show `2010: inferred_default`. Optional readings still require their own table IDs. Unknown fields are ignored.
+**Experimental R290 support (17100003).** A default response without a table ID can supply the main readings if a single object contains all 12 expected fields and either a valid outdoor temperature or recognized mode, Zone 1 power and heating curve states. Diagnostics show `2010: inferred_default`. Dedicated pages retain priority. Only on 17100003, an empty optional page can use validated readings found alongside the main fields in the same default object during this poll. Timeouts, API errors and conflicting pages do not trigger this fallback. The curve requires opt-in and all four points. This behavior has been tested with simulated replies. Confirmation on R290 hardware is pending.
 
 Initial setup reuses the discovery session. SmartHome may still sign out another client on the same account. Only for C3 / 17100003, an incomplete unmarked response or a different table prompts one explicit `2010` query. Two unmarked responses must each contain recognized mode, zone and curve states together for this fallback. Malformed or conflicting markers are rejected. If setup fails, share the value-free summary on the integration card.
 
 Open **Settings → Devices & services → Midea Heat Pump Cloud**. On the affected entry, select **⋮ → Download diagnostics**. If setup is retrying and the option is missing, share only the short failure reason shown by Home Assistant (for example, `2010: unexpected_table`).
 
-Share only `data.model_family` and `data.last_poll` after reviewing them. The file and its name may contain other Home Assistant metadata. Never post the whole file, raw replies, credentials, IDs or logs. The snapshot uses the latest poll and makes no extra cloud requests. It lists table codes and recognized field names without readings. Unknown keys are counted only. Discovery of C3 / 17100003 does not establish reading compatibility.
+Share only `data.model_family` and `data.last_poll` after reviewing them. The file and its name may contain other Home Assistant metadata. Never post the whole file, raw replies, credentials, IDs or logs. The snapshot uses the latest poll and makes no extra cloud requests. It lists table codes and recognized field names without readings. In each page, `groups` lists recognized fields by their usual table and data type, regardless of which query returned them. `unrecognized_count` (the card's `other`) includes fields outside the requested page. `unknown_count` counts fields outside the entire mapping. Only predefined technical names can appear in `technical_candidates`, with types only. These are leads for investigation, not additional entities. `from_default` lists fields used when a dedicated page was empty. Discovery of C3 / 17100003 does not establish reading compatibility.
 
 ## Suggested dashboard
 
@@ -125,13 +125,13 @@ The package includes bilingual documentation, configurable examples and offline 
 
 ### Διαγνωστικά
 
-**Πειραματική υποστήριξη R290 (17100003).** Αν λείπει ο κωδικός πίνακα στην πρώτη απάντηση, γίνονται δεκτές οι βασικές ενδείξεις όταν ένα αντικείμενο περιέχει και τα 12 αναμενόμενα πεδία και είτε έγκυρη εξωτερική θερμοκρασία είτε αναγνωρίσιμες τιμές για τη λειτουργία, τη ζώνη 1 και την καμπύλη αντιστάθμισης. Στα διαγνωστικά εμφανίζεται `2010: inferred_default`. Οι προαιρετικές ενδείξεις απαιτούν δικό τους κωδικό πίνακα. Τα άγνωστα πεδία αγνοούνται.
+**Πειραματική υποστήριξη R290 (17100003).** Αν λείπει ο κωδικός πίνακα στην πρώτη απάντηση, γίνονται δεκτές οι βασικές ενδείξεις όταν ένα αντικείμενο περιέχει και τα 12 αναμενόμενα πεδία και είτε έγκυρη εξωτερική θερμοκρασία είτε αναγνωρίσιμες τιμές για τη λειτουργία, τη ζώνη 1 και την καμπύλη αντιστάθμισης. Στα διαγνωστικά εμφανίζεται `2010: inferred_default`. Προτεραιότητα έχουν οι ειδικοί πίνακες. Μόνο στο 17100003, αν ένας προαιρετικός πίνακας είναι κενός, χρησιμοποιούνται έγκυρες ενδείξεις που συνυπάρχουν με τα βασικά πεδία στο ίδιο αντικείμενο της αρχικής απάντησης του τρέχοντος κύκλου. Αυτό δεν ισχύει σε λήξη χρόνου, σφάλμα API ή αντικρουόμενες απαντήσεις. Για την καμπύλη απαιτούνται ενεργοποιημένη επιλογή και οι τέσσερις τιμές. Η συμπεριφορά δοκιμάστηκε με προσομοίωση και εκκρεμεί επιβεβαίωση σε πραγματική R290.
 
 Η αρχική εγκατάσταση χρησιμοποιεί την ίδια συνεδρία με την αναζήτηση συσκευών. Το SmartHome μπορεί ακόμη να αποσυνδέσει άλλη εφαρμογή του ίδιου λογαριασμού. Μόνο για C3 / 17100003, αν η πρώτη απάντηση είναι ελλιπής χωρίς κωδικό ή αναφέρει άλλο πίνακα, ζητείται μία φορά ο `2010`. Αν λείπει ο κωδικός και στις δύο απαντήσεις, καθεμία πρέπει να περιέχει μαζί αναγνωρίσιμες τιμές λειτουργίας, ζώνης και καμπύλης. Αντικρουόμενοι ή μη έγκυροι κωδικοί απορρίπτονται. Σε αποτυχία αρκεί η σύνοψη χωρίς τιμές από την κάρτα της ενσωμάτωσης.
 
 Στο **Settings → Devices & services → Midea Heat Pump Cloud**, επίλεξε **⋮ → Download diagnostics** στην καταχώριση της αντλίας. Αν η αρχική φόρτωση επαναλαμβάνεται και η επιλογή λείπει, στείλε μόνο τη σύντομη αιτία που δείχνει το Home Assistant, π.χ. `2010: unexpected_table`.
 
-Έλεγξε και κοινοποίησε μόνο τα `data.model_family` και `data.last_poll`. Το αρχείο και το όνομά του μπορεί να περιέχουν άλλα στοιχεία του Home Assistant. Μην ανεβάζεις ολόκληρο το αρχείο, απαντήσεις του cloud, κωδικούς, αναγνωριστικά ή logs. Η αναφορά δείχνει πίνακες και γνωστά ονόματα πεδίων από την τελευταία ανάγνωση, χωρίς τιμές ή πρόσθετη επικοινωνία. Τα άγνωστα πεδία καταμετρώνται μόνο. Η αναγνώριση του C3 / 17100003 δεν επιβεβαιώνει συμβατότητα με τις μετρήσεις.
+Έλεγξε και κοινοποίησε μόνο τα `data.model_family` και `data.last_poll`. Το αρχείο και το όνομά του μπορεί να περιέχουν άλλα στοιχεία του Home Assistant. Μην ανεβάζεις ολόκληρο το αρχείο, απαντήσεις του cloud, κωδικούς, αναγνωριστικά ή logs. Η αναφορά δείχνει πίνακες και γνωστά ονόματα πεδίων από την τελευταία ανάγνωση, χωρίς τιμές ή πρόσθετη επικοινωνία. Στο `groups` κάθε απάντησης φαίνονται τα αναγνωρισμένα πεδία ανά πίνακα και τύπο δεδομένων. Το `unrecognized_count` (`other` στην κάρτα) περιλαμβάνει και πεδία άλλων πινάκων. Το `unknown_count` μετρά όσα δεν αναγνωρίζει κανένας πίνακας. Το `technical_candidates` δείχνει μόνο προκαθορισμένα τεχνικά ονόματα και τύπους για διερεύνηση, χωρίς να δημιουργεί νέες οντότητες. Το `from_default` δείχνει ποιες ενδείξεις προήλθαν από την αρχική απάντηση όταν ο αντίστοιχος πίνακας ήταν κενός. Η αναγνώριση του C3 / 17100003 δεν επιβεβαιώνει συμβατότητα με τις μετρήσεις.
 
 **Δοκιμασμένο σύστημα** · Home Assistant Green, Midea MHC-V10W/D2N8-B2, χειριστήριο KJRH-120L2, C3 / 17100007, Wi-Fi 150062000019 και HMI V2.0.0.149. Οι μετρήσεις αναφοράς προέρχονται από την εγκατεστημένη 0.2.0. Το πακέτο στοχεύει σε HA 2026.12 ή νεότερο. Άλλες συσκευές C3 μπορεί να αναγνωριστούν αλλά δεν έχουν επιβεβαιωθεί. Τα κλιματιστικά τύπου AC εξαιρούνται.
 
