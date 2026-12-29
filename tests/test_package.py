@@ -53,6 +53,11 @@ class Package(unittest.TestCase):
         self.assertEqual(set(yaml.safe_load((ROOT / ".github/workflows/validate.yml").read_bytes())["jobs"]),
                          {"tests", "hassfest", "marketplace"})
 
+    def test_readme_version_matches_manifest(self):
+        manifest = json.loads((COMP / "manifest.json").read_bytes())
+        heading = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()[0]
+        self.assertEqual(heading, f"# {manifest['name']} · {manifest['version']}")
+
     def test_translations(self):
         def keys(obj, path=()):
             if isinstance(obj, dict):

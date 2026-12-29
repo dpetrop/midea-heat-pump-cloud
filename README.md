@@ -1,13 +1,13 @@
-# Midea Heat Pump Cloud · 0.2.1
+# Midea Heat Pump Cloud · 0.2.2
 
-Document version: 8<br>
-Last modified: 2026-12-27
+Document version: 9<br>
+Last modified: 2026-12-29
 
 <img src="custom_components/midea_heat_pump_cloud/brand/icon.png" width="88" alt="Midea Heat Pump Cloud">
 
 [![Open in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=dpetrop&repository=midea-heat-pump-cloud&category=integration)
 
-[English](#compatibility) · [Ελληνικά](#ελληνικά) · [Marketplace](MARKETPLACE.md)
+[English](#compatibility) · [Ελληνικά](#ελληνικά) · [Marketplace](MARKETPLACE.md) · [Release notes / Σημειώσεις έκδοσης](https://github.com/dpetrop/midea-heat-pump-cloud/releases/latest)
 
 Read-only Home Assistant integration for Midea C3 air-to-water heat pumps connected to SmartHome. This independent community project uses an unofficial cloud API. It does not expose controls or issue commands to change appliance settings. It works independently of Midea AC LAN.
 
@@ -109,7 +109,7 @@ Use [the native overview card](examples/overview.yaml) without frontend dependen
 
 The optional [graphical card](examples/heat-pump-panel.js) supports five panels. Copy it to `www/heat-pump-panel.js`, register `/local/heat-pump-panel.js?v=1` as a JavaScript module in **Settings → Dashboards → Resources**, then adapt [the example](examples/panels.yaml). Keep `stale_minutes` longer than the configured refresh interval. The panel labels are in English. The examples are separate from the automatic integration install.
 
-Version 0.2.1 packages the bilingual reference, parameterized examples and offline checks. See [Publishing to Marketplace](MARKETPLACE.md) for the release checklist.
+The package includes bilingual documentation, configurable examples and offline tests. See [Publishing to Marketplace](MARKETPLACE.md) for the release checklist.
 
 ## Ελληνικά
 
@@ -142,7 +142,7 @@ Version 0.2.1 packages the bilingual reference, parameterized examples and offli
 
 Η ενσωμάτωση διαβάζει μόνο την επιλεγμένη αντλία. Από **Settings → Devices & services → Add integration → Midea Heat Pump Cloud** σύνδεσε τον λογαριασμό SmartHome και επίλεξε την αντλία. Η συνιστώμενη αρχική περίοδος είναι πέντε λεπτά. Η λειτουργία απαιτεί σύνδεση στο διαδίκτυο. Μην προσθέσεις ξανά την ίδια κατανάλωση στο Energy αν καλύπτεται ήδη από εξωτερικό μετρητή.
 
-Η έκδοση 0.2.1 περιλαμβάνει εικονίδια, παραδείγματα καρτών και ελέγχους δημοσίευσης. Ο λογαριασμός αποθηκεύεται στην καταχώριση του HA. Προστάτευσε τα αντίγραφα ασφαλείας σου. Το ανεπίσημο API του SmartHome μπορεί να αλλάξει και ορισμένες εκδόσεις χειριστηρίων να μην επιστρέφουν όλα τα πεδία.
+Το πακέτο περιλαμβάνει εικονίδια, παραδείγματα καρτών και ελέγχους δημοσίευσης. Ο λογαριασμός αποθηκεύεται στην καταχώριση του HA. Προστάτευσε τα αντίγραφα ασφαλείας σου. Το ανεπίσημο API του SmartHome μπορεί να αλλάξει και ορισμένες εκδόσεις χειριστηρίων να μην επιστρέφουν όλα τα πεδία.
 
 Οι 44 βασικές ενδείξεις περιλαμβάνουν θερμοκρασίες, ροή, συμπιεστή, κυκλοφορητή, απόψυξη, σφάλματα, ηλεκτρική κατανάλωση, θερμική παραγωγή και COP. Τα τέσσερα προαιρετικά πεδία αντιστάθμισης ανανεώνονται ανά ώρα μετά από επιτυχή ανάγνωση. Η συχνότητα του συμπιεστή και η ένδειξη θέρμανσης βοηθούν να διακρίνεις τη λειτουργία από την αναμονή. Με μηδενική ροή οι θερμοκρασίες στις συνδέσεις της αντλίας δεν περιγράφουν τη θερμοκρασία όλου του δαπέδου.
 
