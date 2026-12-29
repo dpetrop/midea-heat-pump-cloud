@@ -1,6 +1,6 @@
-# Midea Heat Pump Cloud · 0.2.2
+# Midea Heat Pump Cloud · 0.2.3
 
-Document version: 9<br>
+Document version: 11<br>
 Last modified: 2026-12-29
 
 <img src="custom_components/midea_heat_pump_cloud/brand/icon.png" width="88" alt="Midea Heat Pump Cloud">
@@ -103,6 +103,14 @@ Use a single lifetime electricity counter for an energy source. Adding the same 
 
 Run `python -m pip install midea-lan==2026.12.0 PyYAML` in an isolated environment, then `python -B -m unittest discover -s tests`. Tests use synthetic inputs only. The adapter uses private library methods. Check upstream compatibility before changing the pinned version, particularly when co-installed with Midea AC LAN.
 
+## Diagnostics
+
+Initial setup reuses the discovery session. SmartHome may still sign out another client on the same account. For C3 / 17100003 only, if the default response lacks a table marker or identifies another table, the integration requests table `2010` explicitly once. The summary shows both `default` and `2010` in this case. A cloud error or timeout does not trigger this extra request.
+
+Open **Settings → Devices & services → Midea Heat Pump Cloud**. On the affected entry, select **⋮ → Download diagnostics**. If setup is retrying and the option is missing, share only the short failure reason shown by Home Assistant (for example, `2010: unexpected_table`).
+
+Share only `data.model_family` and `data.last_poll` after reviewing them. The file and its name may contain other Home Assistant metadata. Never post the whole file, raw replies, credentials, IDs or logs. The snapshot uses the latest poll and makes no extra cloud requests. It lists table codes and recognized field names without readings. Unknown keys are counted only. Discovery of C3 / 17100003 does not establish reading compatibility.
+
 ## Suggested dashboard
 
 Use [the native overview card](examples/overview.yaml) without frontend dependencies. Find the prefix of the compressor sensor in **Developer Tools → States**. Replace `midea_heat_pump` in the YAML with that prefix, including any custom name. Match individual entity IDs if renamed. Paste it under **Edit dashboard → Add card → Manual**. The card includes a 24-hour temperature graph. A nonzero compressor frequency indicates compressor operation. Selected heat mode alone does not confirm heat delivery.
@@ -112,6 +120,14 @@ The optional [graphical card](examples/heat-pump-panel.js) supports five panels.
 The package includes bilingual documentation, configurable examples and offline tests. See [Publishing to Marketplace](MARKETPLACE.md) for the release checklist.
 
 ## Ελληνικά
+
+### Διαγνωστικά
+
+Η αρχική εγκατάσταση χρησιμοποιεί την ίδια συνεδρία με την αναζήτηση συσκευών. Το SmartHome μπορεί ακόμη να αποσυνδέσει άλλη εφαρμογή του ίδιου λογαριασμού. Μόνο για C3 / 17100003, αν η πρώτη απάντηση δεν αναφέρει πίνακα ή αναφέρει διαφορετικό πίνακα, η ενσωμάτωση ζητά ρητά τον `2010` μία φορά. Τότε η αναφορά δείχνει και `default` και `2010`. Το επιπλέον αίτημα δεν γίνεται σε σφάλμα cloud ή λήξη χρόνου αναμονής.
+
+Στο **Settings → Devices & services → Midea Heat Pump Cloud**, επίλεξε **⋮ → Download diagnostics** στην καταχώριση της αντλίας. Αν η αρχική φόρτωση επαναλαμβάνεται και η επιλογή λείπει, στείλε μόνο τη σύντομη αιτία που δείχνει το Home Assistant, π.χ. `2010: unexpected_table`.
+
+Έλεγξε και κοινοποίησε μόνο τα `data.model_family` και `data.last_poll`. Το αρχείο και το όνομά του μπορεί να περιέχουν άλλα στοιχεία του Home Assistant. Μην ανεβάζεις ολόκληρο το αρχείο, απαντήσεις του cloud, κωδικούς, αναγνωριστικά ή logs. Η αναφορά δείχνει πίνακες και γνωστά ονόματα πεδίων από την τελευταία ανάγνωση, χωρίς τιμές ή πρόσθετη επικοινωνία. Τα άγνωστα πεδία καταμετρώνται μόνο. Η αναγνώριση του C3 / 17100003 δεν επιβεβαιώνει συμβατότητα με τις μετρήσεις.
 
 **Δοκιμασμένο σύστημα** · Home Assistant Green, Midea MHC-V10W/D2N8-B2, χειριστήριο KJRH-120L2, C3 / 17100007, Wi-Fi 150062000019 και HMI V2.0.0.149. Οι μετρήσεις αναφοράς προέρχονται από την εγκατεστημένη 0.2.0. Το πακέτο στοχεύει σε HA 2026.12 ή νεότερο. Άλλες συσκευές C3 μπορεί να αναγνωριστούν αλλά δεν έχουν επιβεβαιωθεί. Τα κλιματιστικά τύπου AC εξαιρούνται.
 

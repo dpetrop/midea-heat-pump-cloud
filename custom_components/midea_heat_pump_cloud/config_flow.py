@@ -1,6 +1,7 @@
 """User-selected C3 pump. No network identifiers required."""
 import asyncio
 from hashlib import sha256
+from weakref import WeakValueDictionary
 
 try:
     import probatio as vol
@@ -12,7 +13,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
 
-from .cloud import Client, DOMAIN, LoginError
+from .cloud import Client, DOMAIN, LoginError, PENDING_CLIENTS
 
 
 def options(data):
@@ -60,6 +61,7 @@ class PumpFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     errors["base"] = "no_pumps"
                 else:
                     self._credentials = user_input
+                    self._client = client
                     return await self.async_step_pump()
         password = vol.Secret("password") if hasattr(vol, "Secret") else "password"
         return self.async_show_form(
@@ -75,6 +77,12 @@ class PumpFlow(config_entries.ConfigFlow, domain=DOMAIN):
             code = user_input["pump"]
             await self.async_set_unique_id(sha256(code.encode()).hexdigest())
             self._abort_if_unique_id_configured()
+            # The flow owns the only strong reference until setup consumes it.
+            # No session token is written to the config entry or diagnostics.
+            self._client.devices = {code: self._client.devices[code]}
+            self._client.model_families = {code: self._client.model_families[code]}
+            pending = self.hass.data.setdefault(PENDING_CLIENTS, WeakValueDictionary())
+            pending[self.unique_id] = self._client
             return self.async_create_entry(
                 title=user_input["name"].strip() or "Midea Heat Pump",
                 data={**self._credentials, **user_input, "model": self._pumps[code].split(" ·")[0]},

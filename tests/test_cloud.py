@@ -15,6 +15,128 @@ import fields
 
 
 class Tests(unittest.IsolatedAsyncioTestCase):
+    def test_diagnostics_table_formats_and_privacy(self):
+        for marker in (0x2010, "0x2010", "2010"):
+            report = {}
+            payload = {"status": json.dumps({
+                "cmd_type": marker, "T4": "private-value",
+                "accessToken": "private-token", "private-key": "private-serial",
+            })}
+            result = cloud.extract(payload, "2010", fields.GROUPS["2010"], report)
+            self.assertEqual(result, {"t4": "private-value"})
+            self.assertEqual(report, {
+                "status": "ok", "tables": ["2010"], "fields": ["t4"],
+                "unrecognized_count": 2,
+            })
+
+    def test_diagnostics_reject_unconfirmed_tables(self):
+        for payload, reason in [
+            (None, "no_response"),
+            ({"status": "{invalid"}, "missing_table"),
+            ({"t4": 9}, "missing_table"),
+            ({"cmd_type": "20b0", "t4": 9}, "unexpected_table"),
+            ({"query_type": "2010", "status": {"cmd_type": "2080"}}, "unexpected_table"),
+            ({"cmd_type": "name", "private": "private"}, "unexpected_table"),
+            ({"cmd_type": "2010", "private": 5}, "no_known_fields"),
+        ]:
+            with self.subTest(reason=reason):
+                report = {}
+                self.assertEqual(cloud.extract(payload, "2010", ["t4"], report), {})
+                self.assertEqual(report["status"], reason)
+                self.assertNotIn("private", json.dumps(report))
+                self.assertNotIn("NAME", report["tables"])
+
+    async def test_diagnostics_isolate_retries_and_devices(self):
+        with patch.object(cloud, "SmartHomeCloud") as factory:
+            client = cloud.Client(None, "", "")
+            other = cloud.Client(None, "", "")
+            api = factory.return_value
+            api._api_request = AsyncMock(side_effect=[
+                {"cmd_type": "20B0", "t4": 9}, TimeoutError("private"),
+                ValueError("private"),
+            ])
+            snapshot = client.report
+            for status, error in [("unexpected_table", cloud.CloudError),
+                                  ("timeout", TimeoutError), ("request_failed", ValueError)]:
+                client.devices["1"] = {}
+                with self.assertRaises(error):
+                    await client.sample("1", fields.GROUPS, False)
+                self.assertIs(client.report, snapshot)
+                self.assertEqual(snapshot["stage"], "main_query")
+                self.assertEqual(snapshot["pages"]["2010"]["status"], status)
+                self.assertNotIn("private", json.dumps(snapshot))
+            self.assertEqual(snapshot["pages"], {"2010": {"status": "request_failed"}})
+            self.assertEqual(other.report, {"stage": "pending", "pages": {}})
+
+    async def test_diagnostics_optional_failures_and_cache(self):
+        with patch.object(cloud, "SmartHomeCloud") as factory, \
+                patch.object(asyncio, "sleep", new_callable=AsyncMock):
+            client = cloud.Client(None, "", "")
+            client.devices["1"] = {}
+            responses = [{"cmd_type": "2010", "t4": 8}, TimeoutError(), None, None]
+            factory.return_value._api_request = AsyncMock(
+                side_effect=responses + [{"u16_table": "2080", "t4H1": 1}] + responses
+            )
+            for status in ("ok", "cached"):
+                result = await client.sample("1", fields.GROUPS, True)
+                self.assertEqual(result, {"t4": 8, "t4H1": 1})
+                self.assertEqual(client.report["stage"], "complete")
+                self.assertEqual(client.report["pages"]["20B0"]["status"], "timeout")
+                self.assertEqual(client.report["pages"]["2080"]["status"], status)
+
+    async def test_explicit_main_query_for_17100003(self):
+        with patch.object(cloud, "SmartHomeCloud") as factory, \
+                patch.object(asyncio, "sleep", new_callable=AsyncMock):
+            client = cloud.Client(None, "", "")
+            api = factory.return_value
+            api.login = AsyncMock(return_value=True)
+            api._security.aes_decrypt.return_value = "0"*9 + "17100003" + "0"*15
+            api._api_request = AsyncMock(side_effect=[
+                {"list": [{"type": "0xc3", "id": 1, "sn": "mock"}]},
+                {"cmd_type": "20B0", "t4": 90},
+                {"status": {"u16_table": 0x2010, "t4": 4}}, None, None, None,
+            ])
+            sample = await client.sample("1", fields.GROUPS, False)
+            self.assertEqual(sample, {"t4": 4})
+            api.login.assert_awaited_once()
+            queries = [call.args[1]["command"] for call in api._api_request.await_args_list[1:]]
+            self.assertEqual(queries, [{"query": {}}] + [
+                {"query": {"query_type": page}} for page in (0x2010, 0x20B0, 0x2F11, 0x2F12)
+            ])
+            self.assertEqual(client.report["pages"]["default"]["status"], "unexpected_table")
+            self.assertEqual(client.report["pages"]["2010"]["status"], "ok")
+
+    async def test_unconfirmed_data_never_published(self):
+        for model, count in (("17100003", 2), ("17100007", 1)):
+            with self.subTest(model=model), patch.object(cloud, "SmartHomeCloud") as factory, \
+                    patch.object(asyncio, "sleep", new_callable=AsyncMock):
+                client = cloud.Client(None, "", "")
+                client.devices["1"] = {}
+                client.model_families["1"] = model
+                api = factory.return_value
+                api._api_request = AsyncMock(return_value={"status": {"t4": 5}})
+                for _ in range(2):
+                    with self.assertRaises(cloud.CloudError):
+                        await client.sample("1", fields.GROUPS, False)
+                    self.assertIn("1", client.devices)
+                self.assertEqual(api._api_request.await_count, count * 2)
+                api.login.assert_not_called()
+
+    async def test_no_explicit_retry_for_transport_or_api_failure(self):
+        for code, status in [(None, "no_response"), (0, "invalid_payload"), (123, "api_error")]:
+            with self.subTest(status=status), patch.object(cloud, "SmartHomeCloud") as factory:
+                client = cloud.Client(None, "", "")
+                client.devices["1"] = {}
+                client.model_families["1"] = "17100003"
+                api = factory.return_value
+                api.last_api_code = code
+                api._api_request = AsyncMock(return_value=None)
+                with self.assertRaises(cloud.CloudError):
+                    await client.sample("1", fields.GROUPS, False)
+                api._api_request.assert_awaited_once()
+                self.assertEqual(client.report["pages"]["2010"]["status"], status)
+                self.assertNotIn("default", client.report["pages"])
+
     async def test_polling_schedule_and_retry(self):
         points = dict(zip(cloud.CURVE, [-8, 41, 15, 25]))
         attempts = iter([TimeoutError(), points, points])

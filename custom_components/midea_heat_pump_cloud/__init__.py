@@ -9,7 +9,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .cloud import Client, DOMAIN, LoginError
+from .cloud import Client, DOMAIN, LoginError, PENDING_CLIENTS
 from .fields import GROUPS
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
@@ -24,7 +24,11 @@ class PumpCoordinator(DataUpdateCoordinator):
             hass, logging.getLogger(__name__), name=DOMAIN, config_entry=entry,
             update_interval=timedelta(minutes=max(5, minutes)),
         )
-        self.client = Client(async_get_clientsession(hass), entry.data["username"], entry.data["password"])
+        self.client = hass.data.get(PENDING_CLIENTS, {}).pop(entry.unique_id, None)
+        if self.client is None:
+            self.client = Client(
+                async_get_clientsession(hass), entry.data["username"], entry.data["password"]
+            )
 
     async def _async_update_data(self):
         try:
@@ -33,13 +37,20 @@ class PumpCoordinator(DataUpdateCoordinator):
         except LoginError:
             raise ConfigEntryAuthFailed("Check SmartHome credentials") from None
         except Exception:
-            raise UpdateFailed("SmartHome data unavailable") from None
+            report = self.client.report
+            reason = report["pages"].get("2010", {}).get("status")
+            stage = report["stage"]
+            if stage == "main_query" and reason:
+                stage = f"2010: {reason}"
+            raise UpdateFailed(f"SmartHome data unavailable ({stage})") from None
         data["measured"] = dt_util.utcnow()
         return data
 
 
 async def async_setup_entry(hass, entry):
     coordinator = PumpCoordinator(hass, entry)
+    # runtime_data is not available during a failed initial refresh.
+    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator.client.report
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -52,4 +63,12 @@ async def _reload(hass, entry):
 
 
 async def async_unload_entry(hass, entry):
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
+    hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
+    return True
+
+
+async def async_remove_entry(hass, entry):
+    """Discard a pending snapshot even if setup never completed."""
+    hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
