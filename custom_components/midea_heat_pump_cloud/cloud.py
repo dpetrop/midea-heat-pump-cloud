@@ -44,7 +44,23 @@ def failure_summary(report):
     return "; ".join(parts) or "main_query"
 
 
-def extract(response, page, fields, report=None, *, variant=False, infer=False):
+# Only actual main-page fields count. "measured" is generated locally.
+_R290_MAIN = frozenset({
+    "t4", "room_temp_set", "run_mode_set", "zone1_power_state",
+    "zone1_heat_curve_state", "zone1_curve_type", "zone1_temp_type",
+    "eco_on_state", "silence_on_state", "holiday_on_state", "error_code", "error_new_code",
+})
+
+
+def _valid_outdoor(raw):
+    try:
+        return -60 <= float(raw) <= 100
+    except (ValueError, TypeError, OverflowError):
+        return False
+
+
+def extract(response, page, fields, report=None, *, variant=False, infer=False,
+            default_query=False):
     """Require a table marker or a corroborated, model-specific main response."""
     tables = set()
     values = {}
@@ -52,10 +68,11 @@ def extract(response, page, fields, report=None, *, variant=False, infer=False):
     shape = "object"
     malformed = False
     signatures = 0
+    complete_objects = 0
     names = {key.lower(): key for key in fields}
 
     def visit(data, depth):
-        nonlocal unknown, shape, malformed, signatures
+        nonlocal unknown, shape, malformed, signatures, complete_objects
         if depth > 5:
             malformed = True
             return
@@ -81,10 +98,15 @@ def extract(response, page, fields, report=None, *, variant=False, infer=False):
         if variant and page == "2010":
             # Never combine weak signals from separate nested objects.
             local = {k.lower(): v for k, v in data.items()}
-            if (local.get("run_mode_set") in ("heat", "cool", "auto", "off")
+            recognized = (local.get("run_mode_set") in ("heat", "cool", "auto", "off")
                     and local.get("zone1_power_state") in ("on", "off")
-                    and local.get("zone1_heat_curve_state") in ("on", "off")):
+                    and local.get("zone1_heat_curve_state") in ("on", "off"))
+            if recognized:
                 signatures += 1
+            if (default_query and _R290_MAIN <= local.keys()
+                    and all(type(local[k]) in (str, float, int) for k in _R290_MAIN)
+                    and (recognized or _valid_outdoor(local["t4"]))):
+                complete_objects += 1
         for key, value in data.items():
             k = key.lower()
             if k in ("status", "data", "result", "body", "response", "devicestatus") or (
@@ -111,12 +133,17 @@ def extract(response, page, fields, report=None, *, variant=False, infer=False):
     visit(response, 0)
     signature = variant and page == "2010" and not tables and not malformed and signatures == 1
     inferred = signature and infer
+    # Some R290 units return an empty explicit 2010 response (issue #1).
+    complete_default = (complete_objects == 1 and signatures <= 1
+                        and not tables and not malformed)
     if report is not None:
         # Never copy unrecognized keys, field values or exception text.
         if response is None:
             status = "no_response"
         elif variant and malformed:
             status = "ambiguous_reply"
+        elif complete_default:
+            status = "inferred_default"
         elif inferred:
             status = "inferred_2010"
         elif not tables:
@@ -138,7 +165,7 @@ def extract(response, page, fields, report=None, *, variant=False, infer=False):
             report["main_signature"] = signature
     if variant and malformed:
         return {}
-    return values if tables == {page} or inferred else {}
+    return values if tables == {page} or inferred or complete_default else {}
 
 
 class Client:
@@ -203,6 +230,7 @@ class Client:
         first = self.report["pages"].get("default", {})
         result = extract(
             response, page, fields, page_report, variant=variant,
+            default_query=not query,
             infer=explicit and first.get("main_signature", False),
         )
         if response is None:

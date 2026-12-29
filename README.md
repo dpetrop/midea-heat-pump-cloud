@@ -1,6 +1,6 @@
-# Midea Heat Pump Cloud · 0.2.4
+# Midea Heat Pump Cloud · 0.2.5
 
-Document version: 12<br>
+Document version: 13<br>
 Last modified: 2026-12-29
 
 <img src="custom_components/midea_heat_pump_cloud/brand/icon.png" width="88" alt="Midea Heat Pump Cloud">
@@ -105,9 +105,9 @@ Run `python -m pip install midea-lan==2026.12.0 PyYAML` in an isolated environme
 
 ## Diagnostics
 
-**Experimental R290 support (17100003).** If both the default and explicit responses omit the table ID, each must independently contain a recognized operating mode, Zone 1 power state and heating curve switch together. Conflicting or malformed markers are rejected. Optional readings still need their own table IDs. A failed setup shows a compact summary for each attempt, including the response format, field counts and recognized hints (`mode`, `zone`, `curve`, `t4`) without values. Share that message if the diagnostics menu is unavailable.
+**Experimental R290 support (17100003).** A default response without a table ID can supply the main readings if a single object contains all 12 expected fields and either a valid outdoor temperature or recognized mode, Zone 1 power and heating curve states. Diagnostics show `2010: inferred_default`. Optional readings still require their own table IDs. Unknown fields are ignored.
 
-Initial setup reuses the discovery session. SmartHome may still sign out another client on the same account. For C3 / 17100003 only, if the default response lacks a table marker or identifies another table, the integration requests table `2010` explicitly once. The summary shows both `default` and `2010` in this case. A cloud error or timeout does not trigger this extra request.
+Initial setup reuses the discovery session. SmartHome may still sign out another client on the same account. Only for C3 / 17100003, an incomplete unmarked response or a different table prompts one explicit `2010` query. Two unmarked responses must each contain recognized mode, zone and curve states together for this fallback. Malformed or conflicting markers are rejected. If setup fails, share the value-free summary on the integration card.
 
 Open **Settings → Devices & services → Midea Heat Pump Cloud**. On the affected entry, select **⋮ → Download diagnostics**. If setup is retrying and the option is missing, share only the short failure reason shown by Home Assistant (for example, `2010: unexpected_table`).
 
@@ -125,9 +125,9 @@ The package includes bilingual documentation, configurable examples and offline 
 
 ### Διαγνωστικά
 
-**Πειραματική υποστήριξη R290 (17100003).** Αν λείπει ο κωδικός πίνακα και στις δύο απαντήσεις, καθεμία πρέπει να περιέχει μαζί αναγνωρίσιμη λειτουργία, κατάσταση ζώνης 1 και διακόπτη καμπύλης αντιστάθμισης. Αντικρουόμενοι ή μη έγκυροι δείκτες απορρίπτονται. Οι προαιρετικές μετρήσεις απαιτούν ακόμη τον δικό τους κωδικό πίνακα. Αν η εγκατάσταση αποτύχει και δεν υπάρχει μενού διαγνωστικών, αρκεί η σύντομη σύνοψη με τη μορφή απάντησης, το πλήθος πεδίων και τις ενδείξεις `mode`, `zone`, `curve`, `t4` που αναγνωρίστηκαν, χωρίς τις τιμές τους.
+**Πειραματική υποστήριξη R290 (17100003).** Αν λείπει ο κωδικός πίνακα στην πρώτη απάντηση, γίνονται δεκτές οι βασικές ενδείξεις όταν ένα αντικείμενο περιέχει και τα 12 αναμενόμενα πεδία και είτε έγκυρη εξωτερική θερμοκρασία είτε αναγνωρίσιμες τιμές για τη λειτουργία, τη ζώνη 1 και την καμπύλη αντιστάθμισης. Στα διαγνωστικά εμφανίζεται `2010: inferred_default`. Οι προαιρετικές ενδείξεις απαιτούν δικό τους κωδικό πίνακα. Τα άγνωστα πεδία αγνοούνται.
 
-Η αρχική εγκατάσταση χρησιμοποιεί την ίδια συνεδρία με την αναζήτηση συσκευών. Το SmartHome μπορεί ακόμη να αποσυνδέσει άλλη εφαρμογή του ίδιου λογαριασμού. Μόνο για C3 / 17100003, αν η πρώτη απάντηση δεν αναφέρει πίνακα ή αναφέρει διαφορετικό πίνακα, η ενσωμάτωση ζητά ρητά τον `2010` μία φορά. Τότε η αναφορά δείχνει και `default` και `2010`. Το επιπλέον αίτημα δεν γίνεται σε σφάλμα cloud ή λήξη χρόνου αναμονής.
+Η αρχική εγκατάσταση χρησιμοποιεί την ίδια συνεδρία με την αναζήτηση συσκευών. Το SmartHome μπορεί ακόμη να αποσυνδέσει άλλη εφαρμογή του ίδιου λογαριασμού. Μόνο για C3 / 17100003, αν η πρώτη απάντηση είναι ελλιπής χωρίς κωδικό ή αναφέρει άλλο πίνακα, ζητείται μία φορά ο `2010`. Αν λείπει ο κωδικός και στις δύο απαντήσεις, καθεμία πρέπει να περιέχει μαζί αναγνωρίσιμες τιμές λειτουργίας, ζώνης και καμπύλης. Αντικρουόμενοι ή μη έγκυροι κωδικοί απορρίπτονται. Σε αποτυχία αρκεί η σύνοψη χωρίς τιμές από την κάρτα της ενσωμάτωσης.
 
 Στο **Settings → Devices & services → Midea Heat Pump Cloud**, επίλεξε **⋮ → Download diagnostics** στην καταχώριση της αντλίας. Αν η αρχική φόρτωση επαναλαμβάνεται και η επιλογή λείπει, στείλε μόνο τη σύντομη αιτία που δείχνει το Home Assistant, π.χ. `2010: unexpected_table`.
 

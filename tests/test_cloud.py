@@ -154,6 +154,47 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                 result = None
             return result, client.report, api._api_request.await_count
 
+    def main_fields(self):
+        return dict(t4=7, room_temp_set=21, run_mode_set="heat",
+                    zone1_power_state="on", zone1_heat_curve_state="off",
+                    zone1_curve_type=9, zone1_temp_type="room_temperature_type",
+                    eco_on_state="off", silence_on_state="off", holiday_on_state="off",
+                    error_code=0, error_new_code=0)
+
+    async def test_r290_complete_default_without_table(self):
+        data = self.main_fields()
+        extra = {f"private{i}": "private-value" for i in range(55)}
+        result, report, count = await self.r290_sample(dict(data, **extra), {})
+        self.assertEqual(result, data)
+        self.assertEqual(count, 4)
+        page = report["pages"]["2010"]
+        self.assertEqual(page["status"], "inferred_default")
+        self.assertEqual(len(page["fields"]), 12)
+        self.assertEqual(page["unrecognized_count"], 55)
+        self.assertNotIn("private", json.dumps(report))
+
+    async def test_r290_default_requires_one_unambiguous_object(self):
+        data = self.main_fields()
+        split = data.copy()
+        for candidate in (dict(data, cmd_type="20B0"), dict(data, query_type="?"),
+                          dict(data, status=data), dict(data, status={"t4": 9}),
+                          dict(data, run_mode_set="?", t4="nan"),
+                          {"data": split, "status": {"t4": split.pop("t4")}}):
+            with self.subTest(candidate=candidate):
+                result, _, _ = await self.r290_sample(candidate, {})
+                self.assertIsNone(result)
+
+    async def test_complete_default_is_model_and_query_specific(self):
+        data = self.main_fields()
+        result, _, count = await self.r290_sample(data, {}, "17100007")
+        self.assertIsNone(result)
+        self.assertEqual(count, 1)
+        result, _, _ = await self.r290_sample({}, data)
+        self.assertIsNone(result)
+        result, _, _ = await self.r290_sample(dict(data, run_mode_set="unknown"), {})
+        self.assertEqual(fields.value(result, "t4"), 7)
+        self.assertIsNone(fields.value(result, "run_mode_set"))
+
     async def test_r290_two_independent_signatures(self):
         data = {"run_mode_set": "heat", "zone1_power_state": "on",
                 "zone1_heat_curve_state": "off"}
