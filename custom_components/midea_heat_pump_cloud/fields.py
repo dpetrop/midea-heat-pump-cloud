@@ -53,6 +53,8 @@ FIELDS = {
 }
 # Reported by C3 / 17100003. Never use these to establish the main signature.
 R290_OPTIONAL = {
+    "zone1_temp_set": ("2010", "Zone 1 setpoint", "°C"),
+    "zone2_temp_set": ("2010", "Zone 2 setpoint", "°C"),
     "dhw_power_state": ("2010", "DHW enabled", "binary"),
     "dhw_temp_set": ("2010", "DHW target", "°C"),
     "zone2_power_state": ("2010", "Zone 2 enabled", "binary"),
@@ -60,11 +62,17 @@ R290_OPTIONAL = {
     "zone2_curve_type": ("2010", "Zone 2 heating curve number", "code"),
     "zone2_temp_type": ("2010", "Zone 2 temperature type", "enum"),
 }
+R290_METERS = {
+    "instantPower0": ("0010", "Unit 0 input power", "kW"),
+    "totalelectricity0": ("0010", "Unit 0 electricity", "kWh"),
+    "totalthermal0": ("0010", "Unit 0 thermal output", "kWh"),
+}
 FIELDS.update(R290_OPTIONAL)
+FIELDS.update(R290_METERS)
 
 
 def supported(entry, key):
-    if key not in R290_OPTIONAL:
+    if key not in R290_OPTIONAL and key not in R290_METERS:
         return True
     return entry.data.get("model") == "C3 / 17100003" and key in entry.runtime_data.data
 
@@ -100,6 +108,8 @@ def value(data, key):
         return None
     if not math.isfinite(n):
         return None
+    if key in ("zone1_temp_set", "zone2_temp_set"):
+        return n if 0 < n <= 90 else None
     if key == "dhw_temp_set":
         return n if 0 < n <= 100 else None
     if key == "zone2_curve_type":
@@ -114,3 +124,4 @@ def value(data, key):
 
 
 GROUPS["2010"].append("zone1_temp_type")
+GROUPS["0010"] = list(R290_METERS)

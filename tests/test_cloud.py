@@ -185,9 +185,13 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             client = cloud.Client(None, "", "")
             client.devices["1"] = {}
             client.model_families["1"] = model
-            client.api._api_request = AsyncMock(side_effect=[default, *optional])
+            client.api._api_request = AsyncMock(side_effect=[default, *optional, {}])
             result = await client.sample("1", fields.GROUPS, curve)
-            self.assertEqual(client.api._api_request.await_count, 4 + int(curve))
+            calls = client.api._api_request.await_args_list
+            self.assertEqual(len(calls), 4 + int(curve) + int("0010" in client.report["pages"]))
+            if "0010" in client.report["pages"]:
+                self.assertEqual(model, "17100003")
+                self.assertEqual(calls[-1].args[1]["command"], {"query": {"query_type": 16}})
             return result, client.report["pages"]
 
     async def test_r290_mixed_default_and_empty_pages(self):
@@ -242,27 +246,83 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             client.devices["1"] = {}
             client.model_families["1"] = "17100003"
             client.api._api_request = AsyncMock(side_effect=[
-                dict(self.main_fields(), tempTwin=12), {}, {}, {}, self.main_fields(), {}, {}, {}])
+                dict(self.main_fields(), tempTwin=12), {}, {}, {}, {}, self.main_fields(), {}, {}, {}, {}])
             self.assertIn("tempTwin", await client.sample("1", fields.GROUPS, False))
             self.assertNotIn("tempTwin", await client.sample("1", fields.GROUPS, False))
 
+    def extended(self):
+        return dict(compRunFreq="31", tempTwout="37.5", tempTwin="33", tempTa="127",
+                    fgHeatRun="on", fgPumpIOutput="on", fgDefrost="off", waterFlow="0.8",
+                    instantPower0="1.25", totalelectricity0="312.42", totalthermal0="1120",
+                    oduSNCode1="private", privateKey="private")
+
+    async def test_r290_extended_query(self):
+        for marker in ({}, {"query_type": 16}, {"cmd_type": "0x10"}):
+            result, pages = await self.mixed_sample(self.main_fields(),
+                [{}, {}, {}, {"status": json.dumps(dict(self.extended(), **marker))}])
+            self.assertEqual(pages["0010"]["status"], "extended_status")
+            self.assertEqual(fields.value(result, "tempTwout"), 37.5)
+            self.assertEqual(fields.value(result, "totalelectricity0"), 312.42)
+            self.assertTrue(fields.value(result, "fgHeatRun"))
+            self.assertNotIn("SysTotalPowerConsum", result)
+            self.assertNotIn("tempTa", result)
+            self.assertNotIn("private", json.dumps(pages))
+            self.assertNotIn("oduSN", json.dumps(pages))
+
+    async def test_extended_outage_or_wrong_reply_keeps_main(self):
+        for reply in (TimeoutError(), None, {}, {"instantPower0": "4"},
+                      {"status": {"compRunFreq": "22"}, "data": {"tempTwin": "25"}},
+                      dict(self.extended(), cmd_type="2010"), dict(self.extended(), compRunFreq="255"),
+                      dict(self.extended(), TEMPtwout="88")):
+            result, pages = await self.mixed_sample(self.main_fields(), [{}, {}, {}, reply])
+            self.assertEqual(result, self.main_fields())
+            self.assertNotEqual(pages["0010"]["status"], "extended_status")
+
+    async def test_extended_zero_and_invalid_meter(self):
+        reply = dict(self.extended(), compRunFreq="0", instantPower0="0",
+                     totalthermal0="-1", totalelectricity0="nan", fgHeatRun="off")
+        result, _ = await self.mixed_sample(self.main_fields(), [{}, {}, {}, reply])
+        self.assertEqual(fields.value(result, "compRunFreq"), 0)
+        self.assertEqual(fields.value(result, "instantPower0"), 0)
+        self.assertFalse(fields.value(result, "fgHeatRun"))
+        self.assertNotIn("totalthermal0", result)
+        self.assertNotIn("totalelectricity0", result)
+
+    async def test_no_extended_request_for_direct_data_or_r32(self):
+        for model in ("17100007", "17100003"):
+            data = dict(self.main_fields(), cmd_type="2010") if model == "17100007" else self.main_fields()
+            direct = {} if model == "17100007" else {"cmd_type": "20B0", "tempTwin": 23}
+            _, pages = await self.mixed_sample(data, [direct, {}, {}], model)
+            self.assertNotIn("0010", pages)
+
+    async def test_extended_skipped_when_budget_exhausted(self):
+        with patch.object(cloud, "SmartHomeCloud"), patch.object(asyncio, "sleep", new_callable=AsyncMock):
+            client = cloud.Client(None, "", "")
+            client.devices["1"] = {}
+            client.model_families["1"] = "17100003"
+            client.api._api_request = AsyncMock(side_effect=[self.main_fields(), {}, {}, {}])
+            with patch.object(cloud, "monotonic", side_effect=[0, 100]):
+                self.assertEqual(await client.sample("1", fields.GROUPS, False), self.main_fields())
+            self.assertEqual(client.report["pages"]["0010"]["status"], "skipped_time_budget")
+
     def optional_fields(self):
-        return dict(dhw_power_state="off", dhw_temp_set="47",
+        return dict(zone1_temp_set="32", zone2_temp_set="29", dhw_power_state="off", dhw_temp_set="47",
                     zone2_power_state="on", zone2_heat_curve_state="off",
                     zone2_curve_type="9", zone2_temp_type="water_temperature_type")
 
     async def test_issue_one_string_fields_and_empty_queries(self):
         data = {k: str(v) for k, v in self.main_fields().items()}
         data.update(self.optional_fields())
-        data.update({f"private{i}": "private-value" for i in range(49)})
+        data.update({f"private{i}": "private-value" for i in range(47)})
         result, pages = await self.mixed_sample(data, [{}, {}, {}, {}], curve=True)
         page = pages["2010"]
         self.assertEqual(page["status"], "inferred_default")
-        self.assertEqual(page["unknown_count"], 49)
-        self.assertEqual(page["unrecognized_count"], 49)
-        self.assertEqual(len(page["fields"]), 18)
+        self.assertEqual(page["unknown_count"], 47)
+        self.assertEqual(page["unrecognized_count"], 47)
+        self.assertEqual(len(page["fields"]), 20)
         self.assertEqual(page["optional_checks"], dict.fromkeys(fields.R290_OPTIONAL, "valid"))
         self.assertEqual({k: fields.value(result, k) for k in fields.R290_OPTIONAL}, {
+            "zone1_temp_set": 32, "zone2_temp_set": 29,
             "dhw_power_state": False, "dhw_temp_set": 47, "zone2_power_state": True,
             "zone2_heat_curve_state": False, "zone2_curve_type": 9, "zone2_temp_type": "water"})
         self.assertNotIn("private", json.dumps(pages))
@@ -276,7 +336,8 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result, self.main_fields())
 
     async def test_optional_invalid_formats_do_not_break_main(self):
-        data = dict(self.main_fields(), dhw_temp_set="255", zone2_temp_type="private",
+        data = dict(self.main_fields(), zone1_temp_set="0", zone2_temp_set="127",
+                    dhw_temp_set="255", zone2_temp_type="private",
                     zone2_power_state="unknown", zone2_curve_type="1.5",
                     dhw_power_state=False, zone2_heat_curve_state=None)
         result, pages = await self.mixed_sample(data, [{}, {}, {}])
@@ -311,7 +372,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         extra = {f"private{i}": "private-value" for i in range(55)}
         result, report, count = await self.r290_sample(dict(data, **extra), {})
         self.assertEqual(result, data)
-        self.assertEqual(count, 4)
+        self.assertEqual(count, 5)
         page = report["pages"]["2010"]
         self.assertEqual(page["status"], "inferred_default")
         self.assertEqual(len(page["fields"]), 12)
@@ -502,7 +563,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             compile(path.read_text(encoding="utf-8"), str(path), "exec")
         for path in ROOT.rglob("*.json"):
             json.loads(path.read_text(encoding="utf-8"))
-        self.assertEqual(len(fields.FIELDS), 54)
+        self.assertEqual(len(fields.FIELDS), 59)
 
     def test_values(self):
         for key, raw, expected in (

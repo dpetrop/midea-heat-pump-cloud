@@ -1,6 +1,6 @@
 # Κατάλογος ενδείξεων
 
-Document version: 2<br>
+Document version: 3<br>
 Last modified: 2026-12-29
 
 Τα ενδεικτικά IDs αντιστοιχούν σε όνομα συσκευής Midea Heat Pump. Επιβεβαίωσε στο **Developer Tools → States**. Για το κλειδί της κάρτας αφαίρεσε το domain και το πρόθεμα συσκευής. Οι τέσσερις τιμές 2080 είναι προαιρετικές και διατηρούνται για μία ώρα. Οι περίοδοι ακολουθούν το ρολόι της συσκευής. Ελλιπείς τιμές εμφανίζονται ως μη διαθέσιμες.
@@ -14,6 +14,11 @@ Last modified: 2026-12-29
 | `binary_sensor.midea_heat_pump_zone_2_heating_curve_enabled` | binary | 17100003 · 2010 · `zone2_heat_curve_state` | Ενεργοποίηση αντιστάθμισης στη ζώνη 2. |
 | `sensor.midea_heat_pump_zone_2_heating_curve_number` | code | 17100003 · 2010 · `zone2_curve_type` | Επιλεγμένη καμπύλη (δεκτοί κωδικοί 1–9). |
 | `sensor.midea_heat_pump_zone_2_temperature_type` | enum | 17100003 · 2010 · `zone2_temp_type` | Αναφορά ελέγχου θερμοκρασίας (χώρος ή νερό). |
+| `sensor.midea_heat_pump_zone_1_setpoint` | °C | 17100003 · 2010 · `zone1_temp_set` | Ρύθμιση στόχου ζώνης 1, όχι μέτρηση. |
+| `sensor.midea_heat_pump_zone_2_setpoint` | °C | 17100003 · 2010 · `zone2_temp_set` | Πιθανή προεπιλεγμένη τιμή χωρίς δεύτερη ζώνη. |
+| `sensor.midea_heat_pump_unit_0_input_power` | kW | 17100003 · 0010 · `instantPower0` | Πειραματική στιγμιαία ισχύς εισόδου. |
+| `sensor.midea_heat_pump_unit_0_electricity` | kWh | 17100003 · 0010 · `totalelectricity0` | Πειραματική αθροιστική κατανάλωση, ελέγξτε τη μονάδα. |
+| `sensor.midea_heat_pump_unit_0_thermal_output` | kWh | 17100003 · 0010 · `totalthermal0` | Πειραματική αθροιστική θερμική ενέργεια, ελέγξτε τη μονάδα. |
 | `sensor.midea_heat_pump_room_target` | °C | 2010 · `room_temp_set` | Στόχος χώρου μόνο όταν ο έλεγχος γίνεται βάσει θερμοκρασίας δωματίου. |
 | `sensor.midea_heat_pump_selected_mode` | mode | 2010 · `run_mode_set` | Επιλεγμένη λειτουργία (heat, cool, auto, off). Για λειτουργία συμπιεστή δες τη συχνότητα. |
 | `binary_sensor.midea_heat_pump_zone_1_enabled` | binary | 2010 · `zone1_power_state` | Η ζώνη 1 έχει ενεργοποιηθεί και μπορεί να είναι σε αναμονή. |

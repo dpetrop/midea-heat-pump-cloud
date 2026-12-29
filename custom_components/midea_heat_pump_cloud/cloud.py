@@ -61,7 +61,7 @@ _TECHNICAL = {
         "room_temp", "room_temp_actual", "dhw_temp", "tank_temp", "dhw_tank_temp",
         "compressor_frequency", "compressor_freq", "defrost_state", "heating_state",
         "pump_state", "water_flow", "water_flow_rate", "fan_speed", "power_consumption",
-        "zone1_temp_set", "zone2_temp_set", "zone1_room_temp_set", "zone2_room_temp_set",
+        "dhw_enable", "double_zone_enable", "zone1_room_temp_set", "zone2_room_temp_set",
         "zone1_water_temp", "zone2_water_temp", "zone1_room_temp", "zone2_room_temp",
         "t1", "t2", "t2b", "t3", "t5", "ta", "tw_in", "tw_out", "t1s", "t1s2",
         "zone1_water_temp_set", "zone2_water_temp_set", "pumpSpeed", "waterPressure",
@@ -89,13 +89,40 @@ def _observe(summary, key, raw):
     target[name] = kind if target.get(name, kind) == kind else "mixed"
 
 
+# Extended status for 17100003, decimal query_type 16. Keep unit-0 meters
+# separate from whole-system totals. See sususweet/midea_auto_cloud issue 290.
+_EXTENDED = ("tempTwin", "tempTwout", "tempTa", "compRunFreq", "fanSpeed",
+             "fgHeatRun", "fgPumpIOutput", "fgDefrost", "waterFlow",
+             "oduVoltage", "oduCompCurrent", *GROUPS["0010"])
+
+
+def _extended_values(data):
+    valid = {}
+    for key in _EXTENDED:
+        raw = data.get(key.lower())
+        if type(raw) not in (str, float, int):
+            continue
+        n = reading({key: raw}, key)
+        if n is None:
+            continue
+        if key == "compRunFreq" and n >= 255:
+            continue
+        if key in GROUPS["0010"] and n in (4294967295, 42949672.95):
+            continue
+        valid[key] = raw
+    # Require evidence of operating data in one object, never settings alone.
+    if "compRunFreq" in valid and ("tempTwin" in valid or "tempTwout" in valid):
+        return valid
+    return {}
+
+
 def _validated_extras(data):
     extras = {}
     for key, raw in data.items():
         if key not in _INDEX or type(raw) not in (str, float, int):
             continue
         group, name = _INDEX[key]
-        if group == "2010":
+        if group in ("2010", "0010"):
             continue
         try:
             if reading({name: raw}, name) is not None:
@@ -160,6 +187,10 @@ def extract(response, page, fields, report=None, *, variant=False, infer=False,
             if variant:
                 shape = "scalar"
             return
+        if variant and page == "0010":
+            local = {k.lower(): v for k, v in data.items() if k.lower() in names}
+            if local:
+                candidates.append(local)
         if variant and page == "2010":
             # Never combine weak signals from separate nested objects.
             local = {k.lower(): v for k, v in data.items()}
@@ -186,6 +217,8 @@ def extract(response, page, fields, report=None, *, variant=False, infer=False,
                 code = str(value).strip().upper().removeprefix("0X")
                 if code == str(int(page, 16)):
                     code = page
+                if variant and page == "0010" and str(value).strip().upper() == "0X10":
+                    code = "0010"
                 if len(code) == 4:
                     tables.add(code)
                 else:
@@ -209,12 +242,23 @@ def extract(response, page, fields, report=None, *, variant=False, infer=False,
     # Some R290 units return an empty explicit 2010 response (issue #1).
     complete_default = (complete_objects == 1 and signatures <= 1
                         and not tables and not malformed)
+    extended = page == "0010" and variant
+    if extended:
+        values = {}
+        if len(candidates) > 1 or duplicates.intersection(names):
+            malformed = True
+        if len(candidates) == 1 and not malformed and (not tables or tables == {page}):
+            values = _extended_values(candidates[0])
     if report is not None:
         # Never copy unrecognized keys, field values or exception text.
         if response is None:
             status = "no_response"
         elif variant and malformed:
             status = "ambiguous_reply"
+        elif extended and values:
+            status = "extended_status"
+        elif extended and not tables and candidates:
+            status = "unconfirmed_extended"
         elif complete_default:
             status = "inferred_default"
         elif inferred:
@@ -239,6 +283,8 @@ def extract(response, page, fields, report=None, *, variant=False, infer=False,
             report["main_signature"] = signature
     if variant and malformed:
         return {}
+    if page == "0010":
+        return values if extended else {}
     accepted = tables == {page} or inferred or complete_default
     if accepted and values and len(candidates) == 1:
         local = {k: v for k, v in candidates[0].items() if k not in duplicates}
@@ -342,6 +388,7 @@ class Client:
 
     async def sample(self, code, groups, include_curve):
         # Keep the same per-entry dictionary across retries, never the payload.
+        started = monotonic()
         self.report.update(stage="pending", pages={})
         if code not in self.devices:
             await self.discover()
@@ -397,5 +444,19 @@ class Client:
             if self.curve_empty and not self.curve and set(extras.get("2080", {})) == set(CURVE):
                 result.update(extras["2080"])
                 pages["2080"]["from_default"] = sorted(CURVE)
+        if (self.model_families.get(code) == "17100003"
+                and pages.get("2010", {}).get("status") == "inferred_default"
+                and _empty_page(pages.get("20B0", {}))):
+            # One bounded read. An optional timeout cannot discard the base poll.
+            if monotonic() - started < 95:
+                await asyncio.sleep(2)
+                try:
+                    extended = await self.query(code, "0010", _EXTENDED)
+                except Exception:
+                    extended = {}
+                for key, raw in extended.items():
+                    result.setdefault(key, raw)
+            else:
+                pages["0010"] = {"status": "skipped_time_budget"}
         self.report["stage"] = "complete"
         return result

@@ -1,6 +1,6 @@
-# Midea Heat Pump Cloud · 0.2.7
+# Midea Heat Pump Cloud · 0.2.8
 
-Document version: 15<br>
+Document version: 16<br>
 Last modified: 2026-12-29
 
 <img src="custom_components/midea_heat_pump_cloud/brand/icon.png" width="88" alt="Midea Heat Pump Cloud">
@@ -89,6 +89,7 @@ The integration has 44 basic entities including a sample timestamp, and four opt
 
 | Table | Data |
 | --- | --- |
+| 0010 | Experimental extended read (decimal 16), C3 / 17100003 only |
 | 2010 | Basic status, zone 1, operating mode, outdoor temperature, faults |
 | 20B0 | Supply, return, room Ta, water target, flow, compressor, fan, pump and defrost |
 | 2F11 | Heating electricity, thermal output and COP for day, week, month, year and lifetime. Cooling electricity total |
@@ -105,7 +106,9 @@ Run `python -m pip install midea-lan==2026.12.0 PyYAML` in an isolated environme
 
 ## Diagnostics
 
-**C3 / 17100003 · Optional DHW and Zone 2 readings.** An R290 owner confirmed basic readings and six additional field names. Their values still need hardware verification. Up to six extra entities are created for valid fields during setup. In `data.last_poll.pages.2010.optional_checks`, `valid` means the format passed validation, `unsupported` means an unexpected value and `ambiguous` means a duplicate or separate object. A reported setting does not confirm installed hardware or active heating. The DHW target is distinct from measured tank or heating water temperature. Reload the entry if a field becomes valid later. No extra requests are made.
+**C3 / 17100003 · Zone targets and DHW.** One single-zone installation confirmed six DHW and Zone 2 settings despite having neither installed. The two new zone setpoints are settings, not measured water temperatures. In `data.last_poll.pages.2010.optional_checks`, `valid` means the format passed validation, `unsupported` means an unexpected value and `ambiguous` means a duplicate or separate object. A reported setting does not confirm installed hardware or active heating. The DHW target is distinct from measured tank or heating water temperature. Reload the entry if a field becomes valid later.
+
+**Experimental 0010 read.** A complete unmarked default response and an empty 20B0 on 17100003 allow one extra read per poll (decimal 16). See `data.last_poll.pages.0010`. The three Unit 0 sensors use provisional units based on [another installation](https://github.com/sususweet/midea_auto_cloud/issues/290). Verify against SmartHome before using them for accounting. Avoid adding overlapping counters. Instantaneous power is distinct from daily consumption. Optional sensors require valid values at setup.
 
 **Experimental R290 support (17100003).** A default response without a table ID can supply the main readings if a single object contains all 12 expected fields and either a valid outdoor temperature or recognized mode, Zone 1 power and heating curve states. Diagnostics show `2010: inferred_default`. Dedicated pages retain priority. Only on 17100003, an empty optional page can use validated readings found alongside the main fields in the same default object during this poll. Timeouts, API errors and conflicting pages do not trigger this fallback. The curve requires opt-in and all four points. This behavior has been tested with simulated replies. Confirmation on R290 hardware is pending.
 
@@ -127,7 +130,9 @@ The package includes bilingual documentation, configurable examples and offline 
 
 ### Διαγνωστικά
 
-**C3 / 17100003 · ΖΝΧ και ζώνη 2.** Σε R290 επιβεβαιώθηκαν βασικές ενδείξεις και έξι πρόσθετα ονόματα πεδίων. Οι τιμές τους χρειάζονται επιβεβαίωση στην αντλία. Δημιουργούνται έως έξι επιπλέον οντότητες για έγκυρα πεδία κατά τη φόρτωση. Στο `data.last_poll.pages.2010.optional_checks`, το `valid` σημαίνει έγκυρη μορφή, το `unsupported` μη αναγνωρίσιμη τιμή και το `ambiguous` διπλό πεδίο ή διαφορετικό αντικείμενο. Οι ρυθμίσεις δεν αποδεικνύουν ύπαρξη εξοπλισμού ή ενεργή θέρμανση. Ο στόχος ΖΝΧ διαφέρει από τη μετρούμενη θερμοκρασία δοχείου ή προσαγωγής. Αν κάποιο πεδίο γίνει έγκυρο αργότερα, επίλεξε **Reload**. Δεν γίνονται πρόσθετα αιτήματα.
+**C3 / 17100003 · Στόχοι ζωνών και ΖΝΧ.** Σε εγκατάσταση μίας ζώνης επιβεβαιώθηκαν έξι πεδία ΖΝΧ και ζώνης 2, παρότι δεν υπάρχει αυτός ο εξοπλισμός. Οι νέοι στόχοι ζωνών είναι ρυθμίσεις, όχι μετρήσεις νερού. Στο `data.last_poll.pages.2010.optional_checks`, το `valid` σημαίνει έγκυρη μορφή, το `unsupported` μη αναγνωρίσιμη τιμή και το `ambiguous` διπλό πεδίο ή διαφορετικό αντικείμενο. Οι ρυθμίσεις δεν αποδεικνύουν ύπαρξη εξοπλισμού ή ενεργή θέρμανση. Ο στόχος ΖΝΧ διαφέρει από τη μετρούμενη θερμοκρασία δοχείου ή προσαγωγής. Αν κάποιο πεδίο γίνει έγκυρο αργότερα, επίλεξε **Reload**.
+
+**Πειραματική ανάγνωση 0010.** Όταν το 17100003 επιστρέφει πλήρη αρχική απάντηση χωρίς κωδικό και κενό 20B0, γίνεται έως ένα πρόσθετο αίτημα ανά κύκλο (δεκαδικό 16). Ελέγξτε το `data.last_poll.pages.0010`. Οι τρεις ενδείξεις Unit 0 είναι πειραματικές. Επιβεβαιώστε τις μονάδες στο SmartHome πριν τις χρησιμοποιήσετε για υπολογισμούς. Μην αθροίζετε μετρητές ίδιας κατανάλωσης. Η ένδειξη στιγμιαίας ισχύος δεν είναι ημερήσια κατανάλωση. [Αναφορά άλλης εγκατάστασης](https://github.com/sususweet/midea_auto_cloud/issues/290).
 
 **Πειραματική υποστήριξη R290 (17100003).** Αν λείπει ο κωδικός πίνακα στην πρώτη απάντηση, γίνονται δεκτές οι βασικές ενδείξεις όταν ένα αντικείμενο περιέχει και τα 12 αναμενόμενα πεδία και είτε έγκυρη εξωτερική θερμοκρασία είτε αναγνωρίσιμες τιμές για τη λειτουργία, τη ζώνη 1 και την καμπύλη αντιστάθμισης. Στα διαγνωστικά εμφανίζεται `2010: inferred_default`. Προτεραιότητα έχουν οι ειδικοί πίνακες. Μόνο στο 17100003, αν ένας προαιρετικός πίνακας είναι κενός, χρησιμοποιούνται έγκυρες ενδείξεις που συνυπάρχουν με τα βασικά πεδία στο ίδιο αντικείμενο της αρχικής απάντησης του τρέχοντος κύκλου. Αυτό δεν ισχύει σε λήξη χρόνου, σφάλμα API ή αντικρουόμενες απαντήσεις. Για την καμπύλη απαιτούνται ενεργοποιημένη επιλογή και οι τέσσερις τιμές. Η συμπεριφορά δοκιμάστηκε με προσομοίωση και εκκρεμεί επιβεβαίωση σε πραγματική R290.
 

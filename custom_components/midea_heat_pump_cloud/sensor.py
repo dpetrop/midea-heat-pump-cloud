@@ -10,6 +10,7 @@ CLASSES = {
     "V": SensorDeviceClass.VOLTAGE,
     "A": SensorDeviceClass.CURRENT,
     "kWh": SensorDeviceClass.ENERGY,
+    "kW": SensorDeviceClass.POWER,
     "timestamp": SensorDeviceClass.TIMESTAMP,
 }
 

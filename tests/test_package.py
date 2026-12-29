@@ -20,7 +20,7 @@ class Package(unittest.TestCase):
     def test_reference(self):
         for file in ("entities.md", "entities.el.md"):
             doc = (ROOT / "docs" / file).read_text(encoding="utf-8")
-            self.assertEqual(len(IDS), 54)
+            self.assertEqual(len(IDS), 59)
             for entity in IDS:
                 self.assertEqual(doc.count(f"`{entity}`"), 1, entity)
 
