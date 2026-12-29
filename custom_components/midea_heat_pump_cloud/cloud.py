@@ -7,9 +7,9 @@ from time import monotonic
 from midealan.cloud import SmartHomeCloud
 
 if __package__:
-    from .fields import GROUPS, value as reading
+    from .fields import GROUPS, R290_OPTIONAL, value as reading
 else:  # Standalone offline tests
-    from fields import GROUPS, value as reading
+    from fields import GROUPS, R290_OPTIONAL, value as reading
 
 DOMAIN = "midea_heat_pump_cloud"
 NAME = "Midea Heat Pump Cloud"
@@ -56,11 +56,23 @@ _TECHNICAL = {
     key.lower(): key for key in (
         "tempT1", "tempT2", "tempT2B", "tempT3", "tempT4", "tempT5", "tempTh",
         "tempTp", "tempTbt1", "tempTbt2", "tempTsolar", "tempTw2", "tempT1B",
-        "zone2_power_state", "zone2_temp_type", "zone2_heat_curve_state",
-        "zone2_curve_type", "dhw_power_state", "dhw_temp_set", "water_temp_set",
+        "water_temp_set", "water_temp", "water_in_temp", "water_out_temp",
+        "inlet_water_temp", "outlet_water_temp", "return_water_temp", "supply_water_temp",
+        "room_temp", "room_temp_actual", "dhw_temp", "tank_temp", "dhw_tank_temp",
+        "compressor_frequency", "compressor_freq", "defrost_state", "heating_state",
+        "pump_state", "water_flow", "water_flow_rate", "fan_speed", "power_consumption",
+        "zone1_temp_set", "zone2_temp_set", "zone1_room_temp_set", "zone2_room_temp_set",
+        "zone1_water_temp", "zone2_water_temp", "zone1_room_temp", "zone2_room_temp",
+        "t1", "t2", "t2b", "t3", "t5", "ta", "tw_in", "tw_out", "t1s", "t1s2",
         "zone1_water_temp_set", "zone2_water_temp_set", "pumpSpeed", "waterPressure",
     )
 }
+
+
+# Only report predefined snake_case spellings. Do not infer units from spelling.
+for _name in GROUPS["20B0"] + GROUPS["2F11"] + GROUPS["2F12"] + GROUPS["2080"]:
+    _alias = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", _name).lower()
+    _TECHNICAL[_alias] = _alias
 
 
 def _observe(summary, key, raw):
@@ -122,7 +134,7 @@ def extract(response, page, fields, report=None, *, variant=False, infer=False,
     candidates = []
     seen_extras = set()
     duplicates = set()
-    names = {key.lower(): key for key in fields}
+    names = {key.lower(): key for key in fields if key not in R290_OPTIONAL}
 
     def visit(data, depth):
         nonlocal unknown, shape, malformed, signatures, complete_objects
@@ -160,7 +172,7 @@ def extract(response, page, fields, report=None, *, variant=False, infer=False,
                     and all(type(local[k]) in (str, float, int) for k in _R290_MAIN)
                     and (recognized or _valid_outdoor(local["t4"]))):
                 complete_objects += 1
-            if default_query and extras is not None and _R290_MAIN.intersection(local):
+            if _R290_MAIN.intersection(local):
                 candidates.append(local)
         for key, value in data.items():
             k = key.lower()
@@ -180,7 +192,7 @@ def extract(response, page, fields, report=None, *, variant=False, infer=False,
                     malformed = True
             else:
                 _observe(observed, k, value)
-                if k in _INDEX and _INDEX[k][0] != "2010":
+                if k in _INDEX and (_INDEX[k][0] != "2010" or k in R290_OPTIONAL):
                     if k in seen_extras:
                         duplicates.add(k)
                     seen_extras.add(k)
@@ -229,9 +241,23 @@ def extract(response, page, fields, report=None, *, variant=False, infer=False,
         return {}
     accepted = tables == {page} or inferred or complete_default
     if accepted and values and len(candidates) == 1:
-        # Only same-object, same-poll readings from the accepted R290 default.
-        extras.update(_validated_extras({k: v for k, v in candidates[0].items()
-                                         if k not in duplicates}))
+        local = {k: v for k, v in candidates[0].items() if k not in duplicates}
+        if default_query and extras is not None:
+            extras.update(_validated_extras(local))
+        checks = {}
+        for key in R290_OPTIONAL.keys() & set(fields):
+            if key not in observed["groups"].get("2010", {}):
+                continue
+            if key not in local:
+                checks[key] = "ambiguous"
+            elif reading(local, key) is None:
+                checks[key] = "unsupported"
+            else:
+                checks[key] = "valid"
+                values[key] = local[key]
+                unknown -= 1
+        if checks and report is not None:
+            report.update(optional_checks=checks, fields=sorted(values), unrecognized_count=unknown)
     return values if accepted else {}
 
 

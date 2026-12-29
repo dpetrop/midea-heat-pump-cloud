@@ -171,12 +171,12 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                            userEmail="private", measured="private", zone2_power_state=False)
             cloud.extract(payload, page, keys, report)
             self.assertEqual(report["groups"], {
-                "2010": {"t4": "integer"}, "20B0": {"tempTwin": "float"},
+                "2010": {"t4": "integer", "zone2_power_state": "boolean"}, "20B0": {"tempTwin": "float"},
                 "2F11": {"SysHeatDayCapacity": "string"},
                 "2F12": {"SysTotalPowerConsum": "null"}, "2080": {"t4H1": "boolean"}})
             self.assertEqual(report["technical_candidates"], {
-                "tempT5": "string", "waterPressure": "integer", "zone2_power_state": "boolean"})
-            self.assertEqual(report["unknown_count"], 7)
+                "tempT5": "string", "waterPressure": "integer"})
+            self.assertEqual(report["unknown_count"], 6)
             self.assertNotIn("private", json.dumps(report))
             self.assertNotIn("userEmail", json.dumps(report))
 
@@ -245,6 +245,66 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                 dict(self.main_fields(), tempTwin=12), {}, {}, {}, self.main_fields(), {}, {}, {}])
             self.assertIn("tempTwin", await client.sample("1", fields.GROUPS, False))
             self.assertNotIn("tempTwin", await client.sample("1", fields.GROUPS, False))
+
+    def optional_fields(self):
+        return dict(dhw_power_state="off", dhw_temp_set="47",
+                    zone2_power_state="on", zone2_heat_curve_state="off",
+                    zone2_curve_type="9", zone2_temp_type="water_temperature_type")
+
+    async def test_issue_one_string_fields_and_empty_queries(self):
+        data = {k: str(v) for k, v in self.main_fields().items()}
+        data.update(self.optional_fields())
+        data.update({f"private{i}": "private-value" for i in range(49)})
+        result, pages = await self.mixed_sample(data, [{}, {}, {}, {}], curve=True)
+        page = pages["2010"]
+        self.assertEqual(page["status"], "inferred_default")
+        self.assertEqual(page["unknown_count"], 49)
+        self.assertEqual(page["unrecognized_count"], 49)
+        self.assertEqual(len(page["fields"]), 18)
+        self.assertEqual(page["optional_checks"], dict.fromkeys(fields.R290_OPTIONAL, "valid"))
+        self.assertEqual({k: fields.value(result, k) for k in fields.R290_OPTIONAL}, {
+            "dhw_power_state": False, "dhw_temp_set": 47, "zone2_power_state": True,
+            "zone2_heat_curve_state": False, "zone2_curve_type": 9, "zone2_temp_type": "water"})
+        self.assertNotIn("private", json.dumps(pages))
+
+    async def test_optional_fields_cannot_authenticate_a_page(self):
+        for data in (self.optional_fields(), dict(self.optional_fields(), cmd_type="2010")):
+            result, _, _ = await self.r290_sample(data, {})
+            self.assertIsNone(result)
+        data = dict(self.main_fields(), **self.optional_fields(), cmd_type="2010")
+        result, _ = await self.mixed_sample(data, [{}, {}, {}], "17100007")
+        self.assertEqual(result, self.main_fields())
+
+    async def test_optional_invalid_formats_do_not_break_main(self):
+        data = dict(self.main_fields(), dhw_temp_set="255", zone2_temp_type="private",
+                    zone2_power_state="unknown", zone2_curve_type="1.5",
+                    dhw_power_state=False, zone2_heat_curve_state=None)
+        result, pages = await self.mixed_sample(data, [{}, {}, {}])
+        self.assertEqual(result, self.main_fields())
+        self.assertEqual(pages["2010"]["optional_checks"],
+                         dict.fromkeys(fields.R290_OPTIONAL, "unsupported"))
+        self.assertNotIn("private", json.dumps(pages))
+        for raw in ("nan", "inf", "0", "-20", "101", "450", 10**400):
+            self.assertIsNone(fields.value({"dhw_temp_set": raw}, "dhw_temp_set"))
+        self.assertEqual(fields.value({"zone2_temp_type": "room_temperature_type"},
+                                      "zone2_temp_type"), "room")
+
+    async def test_optional_same_object_only(self):
+        data = dict(self.main_fields(), dhw_temp_set=42, DHW_TEMP_SET=45,
+                    status={"zone2_power_state": "on"})
+        result, pages = await self.mixed_sample(data, [{}, {}, {}])
+        self.assertEqual(result, self.main_fields())
+        self.assertEqual(pages["2010"]["optional_checks"],
+                         {"dhw_temp_set": "ambiguous", "zone2_power_state": "ambiguous"})
+
+    async def test_technical_spellings_are_diagnostic_only(self):
+        data = dict(self.main_fields(), temp_twout="private", compressor_frequency="private",
+                    water_temp_private="private", sys_heat_day_capacity="private")
+        result, pages = await self.mixed_sample(data, [{}, {}, {}])
+        self.assertEqual(result, self.main_fields())
+        self.assertEqual(set(pages["2010"]["technical_candidates"]),
+                         {"temp_twout", "compressor_frequency", "sys_heat_day_capacity"})
+        self.assertNotIn("private", json.dumps(pages))
 
     async def test_r290_complete_default_without_table(self):
         data = self.main_fields()
@@ -442,7 +502,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             compile(path.read_text(encoding="utf-8"), str(path), "exec")
         for path in ROOT.rglob("*.json"):
             json.loads(path.read_text(encoding="utf-8"))
-        self.assertEqual(len(fields.FIELDS), 48)
+        self.assertEqual(len(fields.FIELDS), 54)
 
     def test_values(self):
         for key, raw, expected in (

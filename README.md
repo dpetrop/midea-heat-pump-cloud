@@ -1,6 +1,6 @@
-# Midea Heat Pump Cloud · 0.2.6
+# Midea Heat Pump Cloud · 0.2.7
 
-Document version: 14<br>
+Document version: 15<br>
 Last modified: 2026-12-29
 
 <img src="custom_components/midea_heat_pump_cloud/brand/icon.png" width="88" alt="Midea Heat Pump Cloud">
@@ -11,7 +11,7 @@ Last modified: 2026-12-29
 
 Read-only Home Assistant integration for Midea C3 air-to-water heat pumps connected to SmartHome. This independent community project uses an unofficial cloud API. It does not expose controls or issue commands to change appliance settings. It works independently of Midea AC LAN.
 
-[All 48 entities](docs/entities.md) · [Και οι 48 ενδείξεις](docs/entities.el.md) · [Cards / Κάρτες](docs/cards.md)
+[Entity reference](docs/entities.md) · [Κατάλογος ενδείξεων](docs/entities.el.md) · [Cards / Κάρτες](docs/cards.md)
 
 ## Screenshots · Στιγμιότυπα
 
@@ -105,6 +105,8 @@ Run `python -m pip install midea-lan==2026.12.0 PyYAML` in an isolated environme
 
 ## Diagnostics
 
+**C3 / 17100003 · Optional DHW and Zone 2 readings.** An R290 owner confirmed basic readings and six additional field names. Their values still need hardware verification. Up to six extra entities are created for valid fields during setup. In `data.last_poll.pages.2010.optional_checks`, `valid` means the format passed validation, `unsupported` means an unexpected value and `ambiguous` means a duplicate or separate object. A reported setting does not confirm installed hardware or active heating. The DHW target is distinct from measured tank or heating water temperature. Reload the entry if a field becomes valid later. No extra requests are made.
+
 **Experimental R290 support (17100003).** A default response without a table ID can supply the main readings if a single object contains all 12 expected fields and either a valid outdoor temperature or recognized mode, Zone 1 power and heating curve states. Diagnostics show `2010: inferred_default`. Dedicated pages retain priority. Only on 17100003, an empty optional page can use validated readings found alongside the main fields in the same default object during this poll. Timeouts, API errors and conflicting pages do not trigger this fallback. The curve requires opt-in and all four points. This behavior has been tested with simulated replies. Confirmation on R290 hardware is pending.
 
 Initial setup reuses the discovery session. SmartHome may still sign out another client on the same account. Only for C3 / 17100003, an incomplete unmarked response or a different table prompts one explicit `2010` query. Two unmarked responses must each contain recognized mode, zone and curve states together for this fallback. Malformed or conflicting markers are rejected. If setup fails, share the value-free summary on the integration card.
@@ -124,6 +126,8 @@ The package includes bilingual documentation, configurable examples and offline 
 ## Ελληνικά
 
 ### Διαγνωστικά
+
+**C3 / 17100003 · ΖΝΧ και ζώνη 2.** Σε R290 επιβεβαιώθηκαν βασικές ενδείξεις και έξι πρόσθετα ονόματα πεδίων. Οι τιμές τους χρειάζονται επιβεβαίωση στην αντλία. Δημιουργούνται έως έξι επιπλέον οντότητες για έγκυρα πεδία κατά τη φόρτωση. Στο `data.last_poll.pages.2010.optional_checks`, το `valid` σημαίνει έγκυρη μορφή, το `unsupported` μη αναγνωρίσιμη τιμή και το `ambiguous` διπλό πεδίο ή διαφορετικό αντικείμενο. Οι ρυθμίσεις δεν αποδεικνύουν ύπαρξη εξοπλισμού ή ενεργή θέρμανση. Ο στόχος ΖΝΧ διαφέρει από τη μετρούμενη θερμοκρασία δοχείου ή προσαγωγής. Αν κάποιο πεδίο γίνει έγκυρο αργότερα, επίλεξε **Reload**. Δεν γίνονται πρόσθετα αιτήματα.
 
 **Πειραματική υποστήριξη R290 (17100003).** Αν λείπει ο κωδικός πίνακα στην πρώτη απάντηση, γίνονται δεκτές οι βασικές ενδείξεις όταν ένα αντικείμενο περιέχει και τα 12 αναμενόμενα πεδία και είτε έγκυρη εξωτερική θερμοκρασία είτε αναγνωρίσιμες τιμές για τη λειτουργία, τη ζώνη 1 και την καμπύλη αντιστάθμισης. Στα διαγνωστικά εμφανίζεται `2010: inferred_default`. Προτεραιότητα έχουν οι ειδικοί πίνακες. Μόνο στο 17100003, αν ένας προαιρετικός πίνακας είναι κενός, χρησιμοποιούνται έγκυρες ενδείξεις που συνυπάρχουν με τα βασικά πεδία στο ίδιο αντικείμενο της αρχικής απάντησης του τρέχοντος κύκλου. Αυτό δεν ισχύει σε λήξη χρόνου, σφάλμα API ή αντικρουόμενες απαντήσεις. Για την καμπύλη απαιτούνται ενεργοποιημένη επιλογή και οι τέσσερις τιμές. Η συμπεριφορά δοκιμάστηκε με προσομοίωση και εκκρεμεί επιβεβαίωση σε πραγματική R290.
 

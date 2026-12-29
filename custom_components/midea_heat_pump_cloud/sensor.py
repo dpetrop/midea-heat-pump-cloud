@@ -2,7 +2,7 @@
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 
 from .entity import PumpEntity
-from .fields import FIELDS
+from .fields import FIELDS, supported
 
 CLASSES = {
     "°C": SensorDeviceClass.TEMPERATURE,
@@ -19,11 +19,11 @@ class PumpSensor(PumpEntity, SensorEntity):
         super().__init__(entry, key)
         kind = FIELDS[key][2]
         self._attr_device_class = CLASSES.get(kind)
-        if kind not in ("timestamp", "mode", "code", "ratio"):
+        if kind not in ("timestamp", "mode", "code", "ratio", "enum"):
             self._attr_native_unit_of_measurement = kind
         if kind == "kWh":
             self._attr_state_class = SensorStateClass.TOTAL_INCREASING
-        elif kind not in ("timestamp", "mode", "code"):
+        elif kind not in ("timestamp", "mode", "code", "enum"):
             self._attr_state_class = SensorStateClass.MEASUREMENT
 
     @property
@@ -34,5 +34,5 @@ class PumpSensor(PumpEntity, SensorEntity):
 async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities(
         PumpSensor(entry, key) for key, (page, _, kind) in FIELDS.items()
-        if kind != "binary" and (page != "2080" or entry.runtime_data.curve)
+        if kind != "binary" and supported(entry, key) and (page != "2080" or entry.runtime_data.curve)
     )

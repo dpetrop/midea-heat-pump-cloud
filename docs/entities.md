@@ -1,13 +1,19 @@
 # Entity reference
 
-Document version: 1<br>
-Last modified: 2026-12-27
+Document version: 2<br>
+Last modified: 2026-12-29
 
 Example IDs assume the device name Midea Heat Pump. Check **Developer Tools → States** after setup. Remove the domain and device prefix to get a panel override key. The four 2080 readings are optional and cached for one hour. Periods follow the device clock. Missing values are unavailable.
 
 | Example entity ID | Unit or type | Source | Meaning |
 |---|---|---|---|
 | `sensor.midea_heat_pump_outdoor_temperature` | °C | 2010 · `t4` | Outdoor air at the unit, used on the curve’s horizontal axis. |
+| `binary_sensor.midea_heat_pump_dhw_enabled` | binary | 17100003 · 2010 · `dhw_power_state` | DHW enabled, possibly idle. |
+| `sensor.midea_heat_pump_dhw_target` | °C | 17100003 · 2010 · `dhw_temp_set` | Requested domestic hot water temperature, not a tank reading. |
+| `binary_sensor.midea_heat_pump_zone_2_enabled` | binary | 17100003 · 2010 · `zone2_power_state` | Zone 2 enabled, possibly idle. |
+| `binary_sensor.midea_heat_pump_zone_2_heating_curve_enabled` | binary | 17100003 · 2010 · `zone2_heat_curve_state` | Weather compensation enabled for zone 2. |
+| `sensor.midea_heat_pump_zone_2_heating_curve_number` | code | 17100003 · 2010 · `zone2_curve_type` | Selected curve (accepted codes 1–9). |
+| `sensor.midea_heat_pump_zone_2_temperature_type` | enum | 17100003 · 2010 · `zone2_temp_type` | Temperature control reference (room or water). |
 | `sensor.midea_heat_pump_room_target` | °C | 2010 · `room_temp_set` | Requested room temperature in room control mode only. |
 | `sensor.midea_heat_pump_selected_mode` | mode | 2010 · `run_mode_set` | Requested mode (heat, cool, auto, off). Check compressor frequency for actual operation. |
 | `binary_sensor.midea_heat_pump_zone_1_enabled` | binary | 2010 · `zone1_power_state` | Zone 1 is enabled and may be idle. |

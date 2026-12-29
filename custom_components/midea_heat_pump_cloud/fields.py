@@ -51,6 +51,24 @@ FIELDS = {
     "t4H2": ("2080", "Heating curve outdoor point 2", "°C"),
     "t1SetH2": ("2080", "Heating curve water point 2", "°C"),
 }
+# Reported by C3 / 17100003. Never use these to establish the main signature.
+R290_OPTIONAL = {
+    "dhw_power_state": ("2010", "DHW enabled", "binary"),
+    "dhw_temp_set": ("2010", "DHW target", "°C"),
+    "zone2_power_state": ("2010", "Zone 2 enabled", "binary"),
+    "zone2_heat_curve_state": ("2010", "Zone 2 heating curve enabled", "binary"),
+    "zone2_curve_type": ("2010", "Zone 2 heating curve number", "code"),
+    "zone2_temp_type": ("2010", "Zone 2 temperature type", "enum"),
+}
+FIELDS.update(R290_OPTIONAL)
+
+
+def supported(entry, key):
+    if key not in R290_OPTIONAL:
+        return True
+    return entry.data.get("model") == "C3 / 17100003" and key in entry.runtime_data.data
+
+
 GROUPS = {p: [k for k, f in FIELDS.items() if f[0] == p]
           for p in ("2010", "20B0", "2F11", "2F12", "2080")}
 
@@ -60,6 +78,14 @@ def value(data, key):
     kind = FIELDS[key][2]
     if raw is None:
         return None
+    if key in R290_OPTIONAL:
+        if type(raw) not in (str, float, int):
+            return None
+        if isinstance(raw, str):
+            raw = raw.strip().lower()
+        if kind == "enum":
+            return {"room_temperature_type": "room", "water_temperature_type": "water",
+                    "water_flow_temperature_type": "water"}.get(raw)
     if kind == "timestamp":
         return raw
     if kind == "binary":
@@ -70,10 +96,14 @@ def value(data, key):
         return None
     try:
         n = float(raw)
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, OverflowError):
         return None
     if not math.isfinite(n):
         return None
+    if key == "dhw_temp_set":
+        return n if 0 < n <= 100 else None
+    if key == "zone2_curve_type":
+        return int(n) if n.is_integer() and 1 <= n <= 9 else None
     if kind == "°C":
         return n if -60 <= n <= 100 else None
     if kind == "ratio" and not 0 < n < 100:
