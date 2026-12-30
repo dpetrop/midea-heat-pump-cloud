@@ -13,6 +13,10 @@ else:  # Standalone offline tests
 
 DOMAIN = "midea_heat_pump_cloud"
 NAME = "Midea Heat Pump Cloud"
+MIN_MINUTES = 1
+DEFAULT_MINUTES = 5
+MAX_MINUTES = 60
+_OPTIONAL_PAGES = ("20B0", "2F11", "2F12")
 PENDING_CLIENTS = f"{DOMAIN}_pending_clients"
 CURVE = ("t4H1", "t1SetH1", "t4H2", "t1SetH2")
 
@@ -357,10 +361,13 @@ class Client:
         self.model_families = {}
         self.curve = {}
         self.next_curve = 0
+        self.poll_minutes = DEFAULT_MINUTES
+        self._empty_until = {}
         self.curve_empty = False
         self.report = {"stage": "pending", "pages": {}}
 
     async def discover(self):
+        self._empty_until.clear()
         self.report["stage"] = "login"
         api = self.api
         if not await api.login():
@@ -453,7 +460,19 @@ class Client:
                 self.devices.clear()
             raise CloudError
         self.report["stage"] = "optional_queries"
-        for page in ("20B0", "2F11", "2F12"):
+        # Skip only previously empty pages on fast polls. Never cache readings.
+        deadline = self._empty_until.pop(code, 0)
+        fast = (self.poll_minutes < DEFAULT_MINUTES
+                and self.model_families.get(code) == "17100003"
+                and pages.get("2010", {}).get("status") == "inferred_default")
+        skip_empty = fast and started < deadline
+        for page in _OPTIONAL_PAGES:
+            if skip_empty:
+                pages[page] = {"status": "deferred_empty"}
+                if extras.get(page):
+                    result.update(extras[page])
+                    pages[page]["from_default"] = sorted(extras[page])
+                continue
             await asyncio.sleep(2)
             try:
                 direct = await self.query(code, page, groups[page])
@@ -483,7 +502,7 @@ class Client:
                 pages["2080"]["from_default"] = sorted(CURVE)
         if (self.model_families.get(code) == "17100003"
                 and pages.get("2010", {}).get("status") == "inferred_default"
-                and _empty_page(pages.get("20B0", {}))):
+                and (skip_empty or _empty_page(pages.get("20B0", {})))):
             # One bounded read. An optional timeout cannot discard the base poll.
             if monotonic() - started < 95:
                 await asyncio.sleep(2)
@@ -494,6 +513,10 @@ class Client:
                 for key, raw in extended.items():
                     result.setdefault(key, raw)
                 if extended:
+                    if fast and (skip_empty or all(
+                            _empty_page(pages.get(p, {})) for p in _OPTIONAL_PAGES)):
+                        # Preserve the original deadline. A failed 0010 resets it.
+                        self._empty_until[code] = deadline if skip_empty else started + DEFAULT_MINUTES * 60
                     derived = _performance(extended)
                     used = sorted(derived.keys() - result.keys())
                     result.update({k: derived[k] for k in used})

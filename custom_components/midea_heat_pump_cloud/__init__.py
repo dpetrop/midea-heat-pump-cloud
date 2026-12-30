@@ -9,7 +9,10 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .cloud import Client, DOMAIN, LoginError, PENDING_CLIENTS, failure_summary
+from .cloud import (
+    DEFAULT_MINUTES, DOMAIN, MAX_MINUTES, MIN_MINUTES, PENDING_CLIENTS,
+    Client, LoginError, failure_summary,
+)
 from .fields import GROUPS
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
@@ -19,16 +22,18 @@ class PumpCoordinator(DataUpdateCoordinator):
     def __init__(self, hass, entry):
         self.pump = entry.data["pump"]
         self.curve = entry.options.get("curve", entry.data.get("curve", True))
-        minutes = entry.options.get("minutes", entry.data.get("minutes", 5))
+        minutes = entry.options.get("minutes", entry.data.get("minutes", DEFAULT_MINUTES))
+        minutes = max(MIN_MINUTES, min(MAX_MINUTES, int(minutes)))
         super().__init__(
             hass, logging.getLogger(__name__), name=DOMAIN, config_entry=entry,
-            update_interval=timedelta(minutes=max(5, minutes)),
+            update_interval=timedelta(minutes=minutes),
         )
         self.client = hass.data.get(PENDING_CLIENTS, {}).pop(entry.unique_id, None)
         if self.client is None:
             self.client = Client(
                 async_get_clientsession(hass), entry.data["username"], entry.data["password"]
             )
+        self.client.poll_minutes = minutes
 
     async def _async_update_data(self):
         try:

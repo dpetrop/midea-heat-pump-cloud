@@ -11,14 +11,22 @@ except ImportError:
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
+from homeassistant.helpers.selector import (
+    NumberSelector, NumberSelectorConfig, NumberSelectorMode,
+    TextSelector, TextSelectorConfig, TextSelectorType,
+)
 
-from .cloud import Client, DOMAIN, LoginError, PENDING_CLIENTS
+from .cloud import (
+    DEFAULT_MINUTES, DOMAIN, MAX_MINUTES, MIN_MINUTES, PENDING_CLIENTS, Client, LoginError,
+)
 
 
 def options(data):
     return {
-        vol.Required("minutes", default=data.get("minutes", 5)): vol.All(vol.Coerce(int), vol.Range(min=5, max=60)),
+        vol.Required("minutes", default=data.get("minutes", DEFAULT_MINUTES)): NumberSelector(
+            NumberSelectorConfig(min=MIN_MINUTES, max=MAX_MINUTES, step=1,
+                                 mode=NumberSelectorMode.SLIDER)
+        ),
         vol.Required("curve", default=data.get("curve", True)): bool,
     }
 

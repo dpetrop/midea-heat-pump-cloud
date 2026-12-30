@@ -1,6 +1,6 @@
-# Midea Heat Pump Cloud · 0.2.9
+# Midea Heat Pump Cloud · 0.2.10
 
-Document version: 17<br>
+Document version: 18<br>
 Last modified: 2026-12-30
 
 <img src="custom_components/midea_heat_pump_cloud/brand/icon.png" width="88" alt="Midea Heat Pump Cloud">
@@ -71,7 +71,7 @@ Choose one method. The Marketplace lists the stable release. Development builds 
 
 ### Polling interval
 
-Start with **5 minutes**, the default and minimum. This is the interval tested for tracking compressor operation and water temperatures. A short cycle can start and stop between samples. These readings are unsuitable for safety alerts.
+Keep **5 minutes** for everyday use (default). For short monitoring sessions try **2 minutes** first. A 1-minute interval increases cloud traffic further. SmartHome may rate-limit requests. Increase to 5–15 minutes if readings fail. The setting persists until you change it. Network delays and query time affect the actual cadence. A short cycle can start and stop between samples. These readings are unsuitable for safety alerts.
 
 | Goal | Interval | Approximate polls per hour |
 |---|---|---|
@@ -79,7 +79,7 @@ Start with **5 minutes**, the default and minimum. This is the interval tested f
 | Review temperature and energy trends with fewer cloud requests | 10–15 min | 4–6 |
 | Occasional totals, with less detail in history | 30–60 min | 1–2 |
 
-Change **Polling interval in minutes** under **Settings → Devices & services → Midea Heat Pump Cloud → Configure** (5–60). A normal cycle queries four tables for the whole pump. Login, discovery and the optional curve are extra. Curve values are cached for one hour and retried after 15 minutes on failure, at the next eligible poll. **Last reading** marks a successful main query and does not guarantee every optional table refreshed. For the optional graphical panels set `stale_minutes` to about twice the interval plus two minutes (12 for 5, 32 for 15). The native card needs no such setting.
+Change **Polling interval in minutes** under **Settings → Devices & services → Midea Heat Pump Cloud → Configure** (1–60). Each poll can make several requests. On 17100003 below five minutes, if 20B0, 2F11 and 2F12 all return empty and 0010 succeeds, subsequent polls read the default and 0010 again, deferring those three empty pages until the first poll at or after five minutes (`deferred_empty`). A failed extended read restores the full sequence on the next poll. Login, discovery and the optional curve are extra. Curve values are cached for one hour and retried after 15 minutes on failure, at the next eligible poll. **Last reading** marks a successful main query and does not guarantee every optional table refreshed. For the optional graphical panels set `stale_minutes` to about twice the interval plus two minutes (12 for 5, 32 for 15). The native card needs no such setting.
 
 HA stores credentials in the local config entry. Protect HA access and backups. Never attach credentials, appliance IDs, serials, network details or raw cloud logs to issues.
 
@@ -159,7 +159,7 @@ The package includes bilingual documentation, configurable examples and offline 
 
 ### Κάθε πότε να γίνεται ανάγνωση
 
-Ξεκίνησε με **5 λεπτά**. Είναι η προεπιλεγμένη και ελάχιστη τιμή που δοκιμάστηκε για συμπιεστή και θερμοκρασίες νερού. Ένας σύντομος κύκλος μπορεί να ολοκληρωθεί ανάμεσα σε δύο μετρήσεις. Μη βασίζεσαι σε αυτές για ειδοποιήσεις ασφαλείας.
+Κράτησε την προεπιλογή των **5 λεπτών** για καθημερινή χρήση. Για σύντομη παρακολούθηση δοκίμασε πρώτα **2 λεπτά**. Στο 1 λεπτό αυξάνονται ακόμη περισσότερο τα αιτήματα και το SmartHome μπορεί να τα περιορίσει. Σε σφάλματα επίλεξε 5–15 λεπτά. Η επιλογή παραμένει μέχρι να την αλλάξεις. Ο χρόνος απόκρισης του cloud επηρεάζει την πραγματική συχνότητα. Ένας σύντομος κύκλος μπορεί να ολοκληρωθεί ανάμεσα σε δύο μετρήσεις. Μη βασίζεσαι σε αυτές για ειδοποιήσεις ασφαλείας.
 
 | Χρήση | Διάστημα | Περίπου κύκλοι ανά ώρα |
 |---|---|---|
@@ -167,7 +167,7 @@ The package includes bilingual documentation, configurable examples and offline 
 | Τάσεις θερμοκρασίας και ενέργειας με λιγότερα αιτήματα στο cloud | 10–15 λεπτά | 4–6 |
 | Περιστασιακός έλεγχος συνόλων με αραιότερο ιστορικό | 30–60 λεπτά | 1–2 |
 
-Στο **Settings → Devices & services → Midea Heat Pump Cloud → Configure** άλλαξε το **Polling interval in minutes** (5–60). Κάθε κανονικός κύκλος διαβάζει τέσσερις πίνακες για όλη την αντλία. Η σύνδεση, η αναζήτηση συσκευής και η προαιρετική καμπύλη απαιτούν επιπλέον αιτήματα. Το **Last reading** δείχνει επιτυχή βασική ανάγνωση, ακόμη και αν λείπει προαιρετικός πίνακας. Για τις γραφικές κάρτες όρισε το `stale_minutes` περίπου στο διπλάσιο του διαστήματος συν δύο λεπτά (12 για 5, 32 για 15). Η native κάρτα δεν χρειάζεται αυτή τη ρύθμιση.
+Στο **Settings → Devices & services → Midea Heat Pump Cloud → Configure** άλλαξε το **Polling interval in minutes** (1–60). Κάθε κύκλος μπορεί να περιλαμβάνει αρκετά αιτήματα. Στο 17100003 με διάστημα κάτω από 5 λεπτά, εφόσον οι 20B0, 2F11 και 2F12 είναι όλοι κενοί και ο 0010 επιτυχής, διαβάζονται ξανά η αρχική απάντηση και ο 0010 σε κάθε κύκλο. Οι τρεις κενοί πίνακες ελέγχονται πάλι στον πρώτο κύκλο μετά τη συμπλήρωση πέντε λεπτών (`deferred_empty`). Αν αποτύχει ο 0010, ο επόμενος κύκλος είναι πλήρης. Η σύνδεση, η αναζήτηση συσκευής και η προαιρετική καμπύλη απαιτούν επιπλέον αιτήματα. Το **Last reading** δείχνει επιτυχή βασική ανάγνωση, ακόμη και αν λείπει προαιρετικός πίνακας. Για τις γραφικές κάρτες όρισε το `stale_minutes` περίπου στο διπλάσιο του διαστήματος συν δύο λεπτά (12 για 5, 32 για 15). Η native κάρτα δεν χρειάζεται αυτή τη ρύθμιση.
 
 [Κατάλογος 44 βασικών και 4 προαιρετικών ενδείξεων](docs/entities.el.md) · [Παραδείγματα καρτών](docs/cards.md)
 

@@ -25,6 +25,9 @@
           "name": "Name",
           "minutes": "Polling interval in minutes",
           "curve": "Read heating curve points"
+        },
+        "data_description": {
+          "minutes": "5 minutes is recommended. Try 2 minutes for short observation sessions. Polling below 5 minutes increases cloud traffic and may trigger SmartHome rate limits. If errors occur, switch to 5–15 minutes."
         }
       }
     },
@@ -45,6 +48,9 @@
         "data": {
           "minutes": "Polling interval in minutes",
           "curve": "Read heating curve points"
+        },
+        "data_description": {
+          "minutes": "5 minutes is recommended. Try 2 minutes for short observation sessions. Polling below 5 minutes increases cloud traffic and may trigger SmartHome rate limits. If errors occur, switch to 5–15 minutes."
         }
       }
     }

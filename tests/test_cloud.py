@@ -250,6 +250,59 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("tempTwin", await client.sample("1", fields.GROUPS, False))
             self.assertNotIn("tempTwin", await client.sample("1", fields.GROUPS, False))
 
+    async def polling_sequence(self, minutes, times, *, empty=True, fail_second=False):
+        with patch.object(cloud, "SmartHomeCloud"), patch.object(asyncio, "sleep", new_callable=AsyncMock):
+            client = cloud.Client(None, "", "")
+            client.devices["1"] = {}
+            client.model_families["1"] = "17100003"
+            client.poll_minutes = minutes
+            calls = []
+
+            async def reply(url, payload):
+                query = payload["command"]["query"].get("query_type")
+                calls[-1].append(query)
+                if query is None:
+                    return self.main_fields()
+                if query == 16:
+                    if fail_second and len(calls) == 2:
+                        raise TimeoutError
+                    return dict(self.extended(), compRunFreq=str(len(calls)))
+                if not empty and query == 0x2F11:
+                    return {"cmd_type": "2F11", "SysHeatDayCapacity": 8}
+                return {}
+
+            client.api._api_request = AsyncMock(side_effect=reply)
+            for now in times:
+                calls.append([])
+                with patch.object(cloud, "monotonic", return_value=now):
+                    result = await client.sample("1", fields.GROUPS, False)
+                pages = client.report["pages"]
+                if fail_second and len(calls) == 2:
+                    self.assertNotIn("compRunFreq", result)
+                else:
+                    self.assertEqual(result["compRunFreq"], str(len(calls)))
+                if len(calls[-1]) == 2:
+                    for p in ("20B0", "2F11", "2F12"):
+                        self.assertEqual(pages[p], {"status": "deferred_empty"})
+            return calls
+
+    async def test_one_minute_rechecks_empty_pages_after_five_minutes(self):
+        full = [None, 0x20B0, 0x2F11, 0x2F12, 16]
+        calls = await self.polling_sequence(1, [0, 60, 120, 180, 240, 300])
+        self.assertEqual(calls, [full] + [[None, 16]] * 4 + [full])
+
+    async def test_two_minute_polling_resets_on_extended_failure(self):
+        calls = await self.polling_sequence(2, [0, 120, 240], fail_second=True)
+        self.assertEqual(list(map(len, calls)), [5, 2, 5])
+
+    async def test_fast_polling_keeps_nonempty_pages(self):
+        calls = await self.polling_sequence(1, [0, 60, 120], empty=False)
+        self.assertEqual(list(map(len, calls)), [5, 5, 5])
+
+    async def test_default_poll_does_not_skip_on_early_refresh(self):
+        calls = await self.polling_sequence(5, [0, 60, 300])
+        self.assertEqual(list(map(len, calls)), [5, 5, 5])
+
     def extended(self):
         return dict(compRunFreq="31", tempTwout="37.5", tempTwin="33", tempTa="127",
                     fgHeatRun="on", fgPumpIOutput="on", fgDefrost="off", waterFlow="0.8",

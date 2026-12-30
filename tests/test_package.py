@@ -72,6 +72,14 @@ class Package(unittest.TestCase):
             translated = json.loads((COMP / "translations" / f"{language}.json").read_bytes())
             self.assertEqual(set(keys(source)), set(keys(translated)))
 
+    def test_polling_advice_on_both_forms(self):
+        for path in ("strings.json", "translations/en.json", "translations/el.json"):
+            catalog = json.loads((COMP / path).read_bytes())
+            for section, step in (("config", "pump"), ("options", "init")):
+                hint = catalog[section]["step"][step]["data_description"]["minutes"]
+                self.assertIn("SmartHome", hint)
+                self.assertIn("5", hint)
+
     def test_document_links(self):
         for doc in [ROOT / "README.md", ROOT / "MARKETPLACE.md", *(ROOT / "docs").glob("*.md")]:
             for link in re.findall(r"\]\(([^)]+)\)", doc.read_text(encoding="utf-8")):
