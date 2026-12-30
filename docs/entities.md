@@ -1,9 +1,11 @@
 # Entity reference
 
-Document version: 3<br>
-Last modified: 2026-12-29
+Document version: 4<br>
+Last modified: 2026-12-30
 
 Example IDs assume the device name Midea Heat Pump. Check **Developer Tools → States** after setup. Remove the domain and device prefix to get a panel override key. The four 2080 readings are optional and cached for one hour. Periods follow the device clock. Missing values are unavailable.
+
+**R290 estimates (17100003).** During active heating with the compressor running and defrost off, estimated heating output in kW is 1.163 × flow (m³/h) × (leaving − returning water temperature in °C). This assumes water without glycol. Instant COP divides this estimate by Unit 0 input power. Overall COP divides cumulative Unit 0 thermal output by cumulative electricity across modes. Reported 2F12 readings take priority. Verify the units before relying on estimates. Water pressure is unscaled. Diagnostics under 0010 list computed and rejected field names in `derived_fields` and `rejected_fields` without values.
 
 | Example entity ID | Unit or type | Source | Meaning |
 |---|---|---|---|
@@ -19,6 +21,15 @@ Example IDs assume the device name Midea Heat Pump. Check **Developer Tools → 
 | `sensor.midea_heat_pump_unit_0_input_power` | kW | 17100003 · 0010 · `instantPower0` | Experimental instantaneous input power. |
 | `sensor.midea_heat_pump_unit_0_electricity` | kWh | 17100003 · 0010 · `totalelectricity0` | Experimental cumulative electricity, verify units. |
 | `sensor.midea_heat_pump_unit_0_thermal_output` | kWh | 17100003 · 0010 · `totalthermal0` | Experimental cumulative thermal energy, verify units. |
+| `sensor.midea_heat_pump_buffer_tank_tbt1` | °C | 17100003 · 0010 · `tempTbt1` | Buffer probe 1. |
+| `sensor.midea_heat_pump_buffer_tank_tbt2` | °C | 17100003 · 0010 · `tempTbt2` | Buffer probe 2. |
+| `sensor.midea_heat_pump_refrigerant_t2` | °C | 17100003 · 0010 · `tempT2` | Refrigerant T2. |
+| `sensor.midea_heat_pump_refrigerant_t2b` | °C | 17100003 · 0010 · `tempT2B` | Refrigerant T2B. |
+| `sensor.midea_heat_pump_coil_t3` | °C | 17100003 · 0010 · `tempT3` | Coil T3. |
+| `sensor.midea_heat_pump_discharge_tp` | °C | 17100003 · 0010 · `tempTp` | Discharge Tp. |
+| `sensor.midea_heat_pump_suction_th` | °C | 17100003 · 0010 · `tempTh` | Suction Th. |
+| `sensor.midea_heat_pump_water_pressure_raw` | raw | 17100003 · 0010 · `waterPressure` | Unscaled reading, unit unconfirmed. |
+| `sensor.midea_heat_pump_estimated_heating_output` | kW | 17100003 · 0010 · `derived` | Estimated water-side heat rate during heating. |
 | `sensor.midea_heat_pump_room_target` | °C | 2010 · `room_temp_set` | Requested room temperature in room control mode only. |
 | `sensor.midea_heat_pump_selected_mode` | mode | 2010 · `run_mode_set` | Requested mode (heat, cool, auto, off). Check compressor frequency for actual operation. |
 | `binary_sensor.midea_heat_pump_zone_1_enabled` | binary | 2010 · `zone1_power_state` | Zone 1 is enabled and may be idle. |
@@ -33,7 +44,7 @@ Example IDs assume the device name Midea Heat Pump. Check **Developer Tools → 
 | `sensor.midea_heat_pump_room_temperature_ta` | °C | 20B0 · `tempTa` | Room probe Ta reading where fitted. |
 | `sensor.midea_heat_pump_leaving_water` | °C | 20B0 · `tempTwout` | Water leaving the unit before any mixing circuit. |
 | `sensor.midea_heat_pump_returning_water` | °C | 20B0 · `tempTwin` | Water entering the unit from the return circuit. |
-| `sensor.midea_heat_pump_zone_1_water_target` | °C | 20B0 · `iduT1s1` | Requested zone 1 supply water temperature. |
+| `sensor.midea_heat_pump_zone_1_water_target` | °C | 20B0 / 0010 · `iduT1s1` | Requested zone 1 supply water temperature. |
 | `sensor.midea_heat_pump_compressor_frequency` | Hz | 20B0 · `compRunFreq` | Positive frequency indicates compressor operation, including possible defrost. |
 | `sensor.midea_heat_pump_fan_speed` | rpm | 20B0 · `fanSpeed` | Outdoor fan rotation rate. |
 | `binary_sensor.midea_heat_pump_defrost` | binary | 20B0 · `fgDefrost` | Outdoor coil defrost cycle in progress. |
@@ -44,8 +55,8 @@ Example IDs assume the device name Midea Heat Pump. Check **Developer Tools → 
 | `sensor.midea_heat_pump_compressor_current` | A | 20B0 · `oduCompCurrent` | Reported compressor current. |
 | `sensor.midea_heat_pump_total_electricity` | kWh | 2F12 · `SysTotalPowerConsum` | Accumulated electrical input across modes. |
 | `sensor.midea_heat_pump_total_thermal_output` | kWh | 2F12 · `SysTotalHPCapacity` | Accumulated thermal energy across modes. |
-| `sensor.midea_heat_pump_overall_cop` | ratio | 2F12 · `SysTotalCOPEER` | System COP/EER reported across modes. |
-| `sensor.midea_heat_pump_instant_cop` | ratio | 2F12 · `SysInstantCopEER` | Current COP/EER at the last sample. Zero is unavailable. |
+| `sensor.midea_heat_pump_overall_cop` | ratio | 2F12 / 0010 · `SysTotalCOPEER` | System COP/EER reported across modes. |
+| `sensor.midea_heat_pump_instant_cop` | ratio | 2F12 / 0010 · `SysInstantCopEER` | Current COP/EER at the last sample. Zero is unavailable. |
 | `sensor.midea_heat_pump_cooling_electricity` | kWh | 2F11 · `SysCoolElecConsum` | Accumulated electrical input for cooling. |
 | `sensor.midea_heat_pump_heating_day_electricity` | kWh | 2F11 · `SysHeatDayElecConsum` | Electrical energy used for heating today. |
 | `sensor.midea_heat_pump_heating_day_thermal_output` | kWh | 2F11 · `SysHeatDayCapacity` | Heat delivered for space heating today. |

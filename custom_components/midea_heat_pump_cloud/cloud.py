@@ -54,8 +54,8 @@ _INDEX = {key.lower(): (group, key) for group, keys in GROUPS.items()
 # Closed vocabulary only. Never echo arbitrary keys, even if they look technical.
 _TECHNICAL = {
     key.lower(): key for key in (
-        "tempT1", "tempT2", "tempT2B", "tempT3", "tempT4", "tempT5", "tempTh",
-        "tempTp", "tempTbt1", "tempTbt2", "tempTsolar", "tempTw2", "tempT1B",
+        "tempT1", "currentUnitCapacity", "tempT4", "tempT5",
+        "tempTsolar", "tempTw2", "tempT1B",
         "water_temp_set", "water_temp", "water_in_temp", "water_out_temp",
         "inlet_water_temp", "outlet_water_temp", "return_water_temp", "supply_water_temp",
         "room_temp", "room_temp_actual", "dhw_temp", "tank_temp", "dhw_tank_temp",
@@ -64,7 +64,7 @@ _TECHNICAL = {
         "dhw_enable", "double_zone_enable", "zone1_room_temp_set", "zone2_room_temp_set",
         "zone1_water_temp", "zone2_water_temp", "zone1_room_temp", "zone2_room_temp",
         "t1", "t2", "t2b", "t3", "t5", "ta", "tw_in", "tw_out", "t1s", "t1s2",
-        "zone1_water_temp_set", "zone2_water_temp_set", "pumpSpeed", "waterPressure",
+        "zone1_water_temp_set", "zone2_water_temp_set", "pumpSpeed",
     )
 }
 
@@ -91,7 +91,7 @@ def _observe(summary, key, raw):
 
 # Extended status for 17100003, decimal query_type 16. Keep unit-0 meters
 # separate from whole-system totals. See sususweet/midea_auto_cloud issue 290.
-_EXTENDED = ("tempTwin", "tempTwout", "tempTa", "compRunFreq", "fanSpeed",
+_EXTENDED = ("iduT1s1", "tempTwin", "tempTwout", "tempTa", "compRunFreq", "fanSpeed",
              "fgHeatRun", "fgPumpIOutput", "fgDefrost", "waterFlow",
              "oduVoltage", "oduCompCurrent", *GROUPS["0010"])
 
@@ -105,6 +105,8 @@ def _extended_values(data):
         n = reading({key: raw}, key)
         if n is None:
             continue
+        if key == "iduT1s1" and not 0 < n <= 90:
+            continue
         if key == "compRunFreq" and n >= 255:
             continue
         if key in GROUPS["0010"] and n in (4294967295, 42949672.95):
@@ -114,6 +116,37 @@ def _extended_values(data):
     if "compRunFreq" in valid and ("tempTwin" in valid or "tempTwout" in valid):
         return valid
     return {}
+
+
+def _performance(sample):
+    """Estimate from one accepted 0010 sample only. Never mix polling cycles."""
+    derived = {}
+
+    def ratio(key, output, consumed):
+        if consumed and output and consumed > 0 and output > 0:
+            cop = output / consumed
+            if 0.005 <= cop < 99.995:
+                derived[key] = round(cop, 2)
+
+    ratio("SysTotalCOPEER", reading(sample, "totalthermal0"),
+          reading(sample, "totalelectricity0"))
+    if (reading(sample, "fgHeatRun") is not True
+            or reading(sample, "fgDefrost") is not False
+            or not reading(sample, "compRunFreq")):
+        return derived
+
+    flow = reading(sample, "waterFlow")
+    supply = reading(sample, "tempTwout")
+    back = reading(sample, "tempTwin")
+    if (flow is None or not 0 < flow < 100 or supply is None or back is None
+            or not 0 < supply - back <= 50):
+        return derived
+    # Water approximation: kWh/(m³ K) * m³/h * K. No glycol correction.
+    output = 1.163 * flow * (supply - back)
+    if round(output, 2) > 0:
+        derived["heating_output"] = round(output, 2)
+        ratio("SysInstantCopEER", output, reading(sample, "instantPower0"))
+    return derived
 
 
 def _validated_extras(data):
@@ -278,6 +311,10 @@ def extract(response, page, fields, report=None, *, variant=False, infer=False,
             unrecognized_count=unknown,
             **observed,
         )
+        if extended and values:
+            report["rejected_fields"] = sorted(set(names.values()).intersection(
+                key for group in observed["groups"].values() for key in group
+            ) - values.keys())
         if variant and status != "ok":
             report["shape"] = shape
             report["main_signature"] = signature
@@ -456,6 +493,11 @@ class Client:
                     extended = {}
                 for key, raw in extended.items():
                     result.setdefault(key, raw)
+                if extended:
+                    derived = _performance(extended)
+                    used = sorted(derived.keys() - result.keys())
+                    result.update({k: derived[k] for k in used})
+                    pages["0010"]["derived_fields"] = used
             else:
                 pages["0010"] = {"status": "skipped_time_budget"}
         self.report["stage"] = "complete"

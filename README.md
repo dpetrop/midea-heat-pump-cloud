@@ -1,7 +1,7 @@
-# Midea Heat Pump Cloud · 0.2.8
+# Midea Heat Pump Cloud · 0.2.9
 
-Document version: 16<br>
-Last modified: 2026-12-29
+Document version: 17<br>
+Last modified: 2026-12-30
 
 <img src="custom_components/midea_heat_pump_cloud/brand/icon.png" width="88" alt="Midea Heat Pump Cloud">
 
@@ -58,9 +58,9 @@ The SmartHome query format was tested with a KJRH-120L2 controller, model family
 
 ## Install
 
-Choose one method. Before catalog inclusion, use the badge above to add this custom repository as an administrator with GitHub connected.
+Choose one method. The Marketplace lists the stable release. Development builds are for manual testing.
 
-- **Marketplace** · Open **Settings → Marketplace** and select **Midea Heat Pump Cloud** once listed, or use the published repository link before catalog inclusion. Follow the installation prompt. Home Assistant puts the integration in the correct folder automatically. Skip the manual copy. First installation supports immediate setup. After an update follow any restart prompt.
+- **Marketplace** · Open **Settings → Marketplace** and select **Midea Heat Pump Cloud**. Follow the installation prompt. Home Assistant puts the integration in the correct folder automatically. Skip the manual copy. First installation supports immediate setup. After an update follow any restart prompt.
 - **Manual** · Copy the release folder `custom_components/midea_heat_pump_cloud` into your HA configuration directory under `custom_components`. Check that `custom_components/midea_heat_pump_cloud/manifest.json` exists. Restart Home Assistant Core if needed.
 
 ### Setup
@@ -106,6 +106,8 @@ Run `python -m pip install midea-lan==2026.12.0 PyYAML` in an isolated environme
 
 ## Diagnostics
 
+**R290 estimates (17100003).** During active heating with the compressor running and defrost off, estimated heating output in kW is 1.163 × flow (m³/h) × (leaving − returning water temperature in °C). This assumes water without glycol. Instant COP divides this estimate by Unit 0 input power. Overall COP divides cumulative Unit 0 thermal output by cumulative electricity across modes. Reported 2F12 readings take priority. Verify the units before relying on estimates. Water pressure is unscaled. Diagnostics under 0010 list computed and rejected field names in `derived_fields` and `rejected_fields` without values.
+
 **C3 / 17100003 · Zone targets and DHW.** One single-zone installation confirmed six DHW and Zone 2 settings despite having neither installed. The two new zone setpoints are settings, not measured water temperatures. In `data.last_poll.pages.2010.optional_checks`, `valid` means the format passed validation, `unsupported` means an unexpected value and `ambiguous` means a duplicate or separate object. A reported setting does not confirm installed hardware or active heating. The DHW target is distinct from measured tank or heating water temperature. Reload the entry if a field becomes valid later.
 
 **Experimental 0010 read.** A complete unmarked default response and an empty 20B0 on 17100003 allow one extra read per poll (decimal 16). See `data.last_poll.pages.0010`. The three Unit 0 sensors use provisional units based on [another installation](https://github.com/sususweet/midea_auto_cloud/issues/290). Verify against SmartHome before using them for accounting. Avoid adding overlapping counters. Instantaneous power is distinct from daily consumption. Optional sensors require valid values at setup.
@@ -130,6 +132,8 @@ The package includes bilingual documentation, configurable examples and offline 
 
 ### Διαγνωστικά
 
+**Εκτιμήσεις R290 (17100003).** Στη θέρμανση με συμπιεστή σε λειτουργία και χωρίς απόψυξη, η θερμική ισχύς σε kW εκτιμάται από 1,163 × παροχή (m³/h) × (προσαγωγή − επιστροφή σε °C). Υποθέτουμε νερό χωρίς γλυκόλη. Το στιγμιαίο COP διαιρεί την εκτιμώμενη ισχύ με την ηλεκτρική ισχύ της μονάδας 0. Το συνολικό COP χρησιμοποιεί τον λόγο των αθροιστικών μετρητών θερμικής και ηλεκτρικής ενέργειας της ίδιας μονάδας, σε όλες τις λειτουργίες. Προτεραιότητα έχουν οι ενδείξεις του 2F12. Ελέγξτε τις μονάδες πριν αξιοποιήσετε τις εκτιμήσεις. Η πίεση εμφανίζεται χωρίς μονάδα. Στα διαγνωστικά του 0010, το `derived_fields` δείχνει υπολογισμένες ενδείξεις και το `rejected_fields` απορριφθείσες τιμές μόνο με τα ονόματα των πεδίων.
+
 **C3 / 17100003 · Στόχοι ζωνών και ΖΝΧ.** Σε εγκατάσταση μίας ζώνης επιβεβαιώθηκαν έξι πεδία ΖΝΧ και ζώνης 2, παρότι δεν υπάρχει αυτός ο εξοπλισμός. Οι νέοι στόχοι ζωνών είναι ρυθμίσεις, όχι μετρήσεις νερού. Στο `data.last_poll.pages.2010.optional_checks`, το `valid` σημαίνει έγκυρη μορφή, το `unsupported` μη αναγνωρίσιμη τιμή και το `ambiguous` διπλό πεδίο ή διαφορετικό αντικείμενο. Οι ρυθμίσεις δεν αποδεικνύουν ύπαρξη εξοπλισμού ή ενεργή θέρμανση. Ο στόχος ΖΝΧ διαφέρει από τη μετρούμενη θερμοκρασία δοχείου ή προσαγωγής. Αν κάποιο πεδίο γίνει έγκυρο αργότερα, επίλεξε **Reload**.
 
 **Πειραματική ανάγνωση 0010.** Όταν το 17100003 επιστρέφει πλήρη αρχική απάντηση χωρίς κωδικό και κενό 20B0, γίνεται έως ένα πρόσθετο αίτημα ανά κύκλο (δεκαδικό 16). Ελέγξτε το `data.last_poll.pages.0010`. Οι τρεις ενδείξεις Unit 0 είναι πειραματικές. Επιβεβαιώστε τις μονάδες στο SmartHome πριν τις χρησιμοποιήσετε για υπολογισμούς. Μην αθροίζετε μετρητές ίδιας κατανάλωσης. Η ένδειξη στιγμιαίας ισχύος δεν είναι ημερήσια κατανάλωση. [Αναφορά άλλης εγκατάστασης](https://github.com/sususweet/midea_auto_cloud/issues/290).
@@ -146,9 +150,9 @@ The package includes bilingual documentation, configurable examples and offline 
 
 ### Εγκατάσταση
 
-Διάλεξε μία μέθοδο. Μέχρι την ένταξη στον κατάλογο, πάτησε το κουμπί Marketplace στην αρχή της σελίδας για να προσθέσεις το repository ως διαχειριστής με συνδεδεμένο λογαριασμό GitHub.
+Διάλεξε μία μέθοδο. Στο Marketplace διατίθεται η σταθερή έκδοση. Οι εκδόσεις ανάπτυξης προορίζονται για χειροκίνητες δοκιμές.
 
-- **Marketplace** · Στο **Settings → Marketplace** επίλεξε **Midea Heat Pump Cloud** μόλις καταχωριστεί ή άνοιξε τον σύνδεσμο του δημοσιευμένου repository μέχρι να ενταχθεί στον κατάλογο. Ακολούθησε τα βήματα εγκατάστασης. Το HA τοποθετεί τα αρχεία αυτόματα. Παράλειψε τη χειροκίνητη αντιγραφή. Η αρχική ρύθμιση μπορεί να γίνει αμέσως. Σε αναβάθμιση ακολούθησε τυχόν προτροπή επανεκκίνησης.
+- **Marketplace** · Στο **Settings → Marketplace** επίλεξε **Midea Heat Pump Cloud**. Ακολούθησε τα βήματα εγκατάστασης. Το HA τοποθετεί τα αρχεία αυτόματα. Παράλειψε τη χειροκίνητη αντιγραφή. Η αρχική ρύθμιση μπορεί να γίνει αμέσως. Σε αναβάθμιση ακολούθησε τυχόν προτροπή επανεκκίνησης.
 - **Χειροκίνητα** · Αντέγραψε τον φάκελο `custom_components/midea_heat_pump_cloud` του release μέσα στο `custom_components` του HA. Επιβεβαίωσε ότι υπάρχει το `custom_components/midea_heat_pump_cloud/manifest.json`. Αν χρειαστεί επανεκκίνησε το Core.
 
 Άνοιξε **Settings → Devices & services → Add integration → Midea Heat Pump Cloud**, συνδέσου με SmartHome και επίλεξε την αντλία βάσει οικογένειας και τελευταίων τεσσάρων ψηφίων. Ρύθμισε όνομα, διάστημα και προαιρετική ανάγνωση καμπύλης. Τα [παραδείγματα καρτών](docs/cards.md) προστίθενται χωριστά και στις δύο περιπτώσεις.

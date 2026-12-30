@@ -1,9 +1,11 @@
 # Κατάλογος ενδείξεων
 
-Document version: 3<br>
-Last modified: 2026-12-29
+Document version: 4<br>
+Last modified: 2026-12-30
 
 Τα ενδεικτικά IDs αντιστοιχούν σε όνομα συσκευής Midea Heat Pump. Επιβεβαίωσε στο **Developer Tools → States**. Για το κλειδί της κάρτας αφαίρεσε το domain και το πρόθεμα συσκευής. Οι τέσσερις τιμές 2080 είναι προαιρετικές και διατηρούνται για μία ώρα. Οι περίοδοι ακολουθούν το ρολόι της συσκευής. Ελλιπείς τιμές εμφανίζονται ως μη διαθέσιμες.
+
+**Εκτιμήσεις R290 (17100003).** Στη θέρμανση με συμπιεστή σε λειτουργία και χωρίς απόψυξη, η θερμική ισχύς σε kW εκτιμάται από 1,163 × παροχή (m³/h) × (προσαγωγή − επιστροφή σε °C). Υποθέτουμε νερό χωρίς γλυκόλη. Το στιγμιαίο COP διαιρεί την εκτιμώμενη ισχύ με την ηλεκτρική ισχύ της μονάδας 0. Το συνολικό COP χρησιμοποιεί τον λόγο των αθροιστικών μετρητών θερμικής και ηλεκτρικής ενέργειας της ίδιας μονάδας, σε όλες τις λειτουργίες. Προτεραιότητα έχουν οι ενδείξεις του 2F12. Ελέγξτε τις μονάδες πριν αξιοποιήσετε τις εκτιμήσεις. Η πίεση εμφανίζεται χωρίς μονάδα. Στα διαγνωστικά του 0010, το `derived_fields` δείχνει υπολογισμένες ενδείξεις και το `rejected_fields` απορριφθείσες τιμές μόνο με τα ονόματα των πεδίων.
 
 | Ενδεικτικό entity ID | Μονάδα ή τύπος | Πηγή | Ερμηνεία |
 |---|---|---|---|
@@ -19,6 +21,15 @@ Last modified: 2026-12-29
 | `sensor.midea_heat_pump_unit_0_input_power` | kW | 17100003 · 0010 · `instantPower0` | Πειραματική στιγμιαία ισχύς εισόδου. |
 | `sensor.midea_heat_pump_unit_0_electricity` | kWh | 17100003 · 0010 · `totalelectricity0` | Πειραματική αθροιστική κατανάλωση, ελέγξτε τη μονάδα. |
 | `sensor.midea_heat_pump_unit_0_thermal_output` | kWh | 17100003 · 0010 · `totalthermal0` | Πειραματική αθροιστική θερμική ενέργεια, ελέγξτε τη μονάδα. |
+| `sensor.midea_heat_pump_buffer_tank_tbt1` | °C | 17100003 · 0010 · `tempTbt1` | Αισθητήριο δοχείου αδρανείας 1. |
+| `sensor.midea_heat_pump_buffer_tank_tbt2` | °C | 17100003 · 0010 · `tempTbt2` | Αισθητήριο δοχείου αδρανείας 2. |
+| `sensor.midea_heat_pump_refrigerant_t2` | °C | 17100003 · 0010 · `tempT2` | Ψυκτικό T2. |
+| `sensor.midea_heat_pump_refrigerant_t2b` | °C | 17100003 · 0010 · `tempT2B` | Ψυκτικό T2B. |
+| `sensor.midea_heat_pump_coil_t3` | °C | 17100003 · 0010 · `tempT3` | Στοιχείο T3. |
+| `sensor.midea_heat_pump_discharge_tp` | °C | 17100003 · 0010 · `tempTp` | Κατάθλιψη Tp. |
+| `sensor.midea_heat_pump_suction_th` | °C | 17100003 · 0010 · `tempTh` | Αναρρόφηση Th. |
+| `sensor.midea_heat_pump_water_pressure_raw` | raw | 17100003 · 0010 · `waterPressure` | Ακατέργαστη τιμή, άγνωστη μονάδα. |
+| `sensor.midea_heat_pump_estimated_heating_output` | kW | 17100003 · 0010 · `derived` | Εκτίμηση θερμικής ισχύος στο νερό κατά τη θέρμανση. |
 | `sensor.midea_heat_pump_room_target` | °C | 2010 · `room_temp_set` | Στόχος χώρου μόνο όταν ο έλεγχος γίνεται βάσει θερμοκρασίας δωματίου. |
 | `sensor.midea_heat_pump_selected_mode` | mode | 2010 · `run_mode_set` | Επιλεγμένη λειτουργία (heat, cool, auto, off). Για λειτουργία συμπιεστή δες τη συχνότητα. |
 | `binary_sensor.midea_heat_pump_zone_1_enabled` | binary | 2010 · `zone1_power_state` | Η ζώνη 1 έχει ενεργοποιηθεί και μπορεί να είναι σε αναμονή. |
@@ -33,7 +44,7 @@ Last modified: 2026-12-29
 | `sensor.midea_heat_pump_room_temperature_ta` | °C | 20B0 · `tempTa` | Μέτρηση αισθητηρίου χώρου Ta, εφόσον υπάρχει. |
 | `sensor.midea_heat_pump_leaving_water` | °C | 20B0 · `tempTwout` | Νερό προσαγωγής μονάδας πριν από τυχόν ανάμειξη στην ενδοδαπέδια. |
 | `sensor.midea_heat_pump_returning_water` | °C | 20B0 · `tempTwin` | Θερμοκρασία νερού επιστροφής στην είσοδο της μονάδας. |
-| `sensor.midea_heat_pump_zone_1_water_target` | °C | 20B0 · `iduT1s1` | Επιθυμητή θερμοκρασία νερού προσαγωγής ζώνης 1. |
+| `sensor.midea_heat_pump_zone_1_water_target` | °C | 20B0 / 0010 · `iduT1s1` | Επιθυμητή θερμοκρασία νερού προσαγωγής ζώνης 1. |
 | `sensor.midea_heat_pump_compressor_frequency` | Hz | 20B0 · `compRunFreq` | Θετική συχνότητα δείχνει λειτουργία συμπιεστή, ενδεχομένως και σε απόψυξη. |
 | `sensor.midea_heat_pump_fan_speed` | rpm | 20B0 · `fanSpeed` | Ταχύτητα περιστροφής εξωτερικού ανεμιστήρα. |
 | `binary_sensor.midea_heat_pump_defrost` | binary | 20B0 · `fgDefrost` | Απόψυξη εξωτερικού εναλλάκτη σε εξέλιξη. |
@@ -44,8 +55,8 @@ Last modified: 2026-12-29
 | `sensor.midea_heat_pump_compressor_current` | A | 20B0 · `oduCompCurrent` | Ένταση ρεύματος συμπιεστή. |
 | `sensor.midea_heat_pump_total_electricity` | kWh | 2F12 · `SysTotalPowerConsum` | Συνολική ηλεκτρική κατανάλωση όλων των λειτουργιών. |
 | `sensor.midea_heat_pump_total_thermal_output` | kWh | 2F12 · `SysTotalHPCapacity` | Συνολική θερμική ενέργεια όλων των λειτουργιών. |
-| `sensor.midea_heat_pump_overall_cop` | ratio | 2F12 · `SysTotalCOPEER` | Συνολικός δείκτης απόδοσης COP/EER συστήματος. |
-| `sensor.midea_heat_pump_instant_cop` | ratio | 2F12 · `SysInstantCopEER` | Στιγμιαία απόδοση στο τελευταίο δείγμα. Το μηδέν εμφανίζεται ως μη διαθέσιμο. |
+| `sensor.midea_heat_pump_overall_cop` | ratio | 2F12 / 0010 · `SysTotalCOPEER` | Συνολικός δείκτης απόδοσης COP/EER συστήματος. |
+| `sensor.midea_heat_pump_instant_cop` | ratio | 2F12 / 0010 · `SysInstantCopEER` | Στιγμιαία απόδοση στο τελευταίο δείγμα. Το μηδέν εμφανίζεται ως μη διαθέσιμο. |
 | `sensor.midea_heat_pump_cooling_electricity` | kWh | 2F11 · `SysCoolElecConsum` | Αθροιστική ηλεκτρική κατανάλωση ψύξης. |
 | `sensor.midea_heat_pump_heating_day_electricity` | kWh | 2F11 · `SysHeatDayElecConsum` | Ηλεκτρική κατανάλωση θέρμανσης της ημέρας. |
 | `sensor.midea_heat_pump_heating_day_thermal_output` | kWh | 2F11 · `SysHeatDayCapacity` | Παραγόμενη θερμότητα θέρμανσης της ημέρας. |

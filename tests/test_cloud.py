@@ -172,11 +172,11 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             cloud.extract(payload, page, keys, report)
             self.assertEqual(report["groups"], {
                 "2010": {"t4": "integer", "zone2_power_state": "boolean"}, "20B0": {"tempTwin": "float"},
-                "2F11": {"SysHeatDayCapacity": "string"},
+                "0010": {"waterPressure": "integer"}, "2F11": {"SysHeatDayCapacity": "string"},
                 "2F12": {"SysTotalPowerConsum": "null"}, "2080": {"t4H1": "boolean"}})
             self.assertEqual(report["technical_candidates"], {
-                "tempT5": "string", "waterPressure": "integer"})
-            self.assertEqual(report["unknown_count"], 6)
+                "tempT5": "string"})
+            self.assertEqual(report["unknown_count"], 5)
             self.assertNotIn("private", json.dumps(report))
             self.assertNotIn("userEmail", json.dumps(report))
 
@@ -255,6 +255,55 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                     fgHeatRun="on", fgPumpIOutput="on", fgDefrost="off", waterFlow="0.8",
                     instantPower0="1.25", totalelectricity0="312.42", totalthermal0="1120",
                     oduSNCode1="private", privateKey="private")
+
+    async def test_extended_performance_and_diagnostics(self):
+        sample = dict(self.extended(), tempTbt1="127", tempTbt2="31", tempT2="-4",
+                      tempT2B="11", tempT3="-1.5", tempTp="108", tempTh="7",
+                      waterPressure="1.7", iduT1s1="38", currentUnitCapacity="private")
+        result, pages = await self.mixed_sample(self.main_fields(), [{}, {}, {}, sample])
+        self.assertEqual(result["heating_output"], 4.19)
+        self.assertEqual(result["SysInstantCopEER"], 3.35)
+        self.assertEqual(result["SysTotalCOPEER"], round(1120/312.42, 2))
+        for key in ("tempTbt2", "tempT2", "tempT2B", "tempT3", "tempTp", "tempTh",
+                    "waterPressure", "iduT1s1"):
+            self.assertEqual(fields.value(result, key), float(sample[key]))
+        self.assertNotIn("tempTbt1", result)
+        self.assertEqual(pages["0010"]["rejected_fields"], ["tempTa", "tempTbt1"])
+        self.assertEqual(pages["0010"]["derived_fields"],
+                         ["SysInstantCopEER", "SysTotalCOPEER", "heating_output"])
+        self.assertNotIn("private", json.dumps(pages))
+
+    async def test_reported_ratios_take_priority(self):
+        direct = dict(cmd_type="2F12", SysInstantCopEER="2", SysTotalCOPEER="3")
+        result, pages = await self.mixed_sample(self.main_fields(), [{}, {}, direct, self.extended()])
+        self.assertEqual(result["SysInstantCopEER"], "2")
+        self.assertEqual(result["SysTotalCOPEER"], "3")
+        self.assertEqual(pages["0010"]["derived_fields"], ["heating_output"])
+
+    async def test_no_instant_estimates_outside_heating(self):
+        for changed in (dict(fgHeatRun="off"), dict(compRunFreq="0"), dict(fgDefrost="on"),
+                        dict(fgDefrost=None), dict(waterFlow="0"), dict(waterFlow="nan"),
+                        dict(tempTwin="40"), dict(tempTwout="127"), dict(tempTwin="37.5")):
+            result, _ = await self.mixed_sample(self.main_fields(),
+                [{}, {}, {}, dict(self.extended(), **changed)])
+            self.assertIn("SysTotalCOPEER", result)
+            self.assertNotIn("SysInstantCopEER", result)
+            self.assertNotIn("heating_output", result)
+
+    async def test_invalid_inputs_never_divide_by_zero(self):
+        for invalid in ("0", "-1", "inf", "nan", None, "4294967295"):
+            sample = dict(self.extended(), instantPower0=invalid, totalelectricity0=invalid)
+            result, _ = await self.mixed_sample(self.main_fields(), [{}, {}, {}, sample])
+            self.assertNotIn("SysInstantCopEER", result)
+            self.assertNotIn("SysTotalCOPEER", result)
+            self.assertIn("heating_output", result)
+
+    async def test_zero_flow_invalid_probes_and_pressure(self):
+        sample = dict(self.extended(), tempTbt1="-128", tempTbt2="127", tempTp="127",
+                      waterPressure="65535", iduT1s1="0", waterFlow="0")
+        result, _ = await self.mixed_sample(self.main_fields(), [{}, {}, {}, sample])
+        self.assertTrue(set(result).isdisjoint(
+            {"tempTbt1", "tempTbt2", "tempTp", "waterPressure", "iduT1s1", "heating_output"}))
 
     async def test_r290_extended_query(self):
         for marker in ({}, {"query_type": 16}, {"cmd_type": "0x10"}):
@@ -563,7 +612,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             compile(path.read_text(encoding="utf-8"), str(path), "exec")
         for path in ROOT.rglob("*.json"):
             json.loads(path.read_text(encoding="utf-8"))
-        self.assertEqual(len(fields.FIELDS), 59)
+        self.assertEqual(len(fields.FIELDS), 68)
 
     def test_values(self):
         for key, raw, expected in (

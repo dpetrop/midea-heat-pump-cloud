@@ -63,15 +63,26 @@ R290_OPTIONAL = {
     "zone2_temp_type": ("2010", "Zone 2 temperature type", "enum"),
 }
 R290_METERS = {
+    "tempTbt1": ("0010", "Buffer tank Tbt1", "°C"),
+    "tempTbt2": ("0010", "Buffer tank Tbt2", "°C"),
+    "tempT2": ("0010", "Refrigerant T2", "°C"),
+    "tempT2B": ("0010", "Refrigerant T2B", "°C"),
+    "tempT3": ("0010", "Coil T3", "°C"),
+    "tempTp": ("0010", "Discharge Tp", "°C"),
+    "tempTh": ("0010", "Suction Th", "°C"),
+    "waterPressure": ("0010", "Water pressure raw", "raw"),
     "instantPower0": ("0010", "Unit 0 input power", "kW"),
     "totalelectricity0": ("0010", "Unit 0 electricity", "kWh"),
     "totalthermal0": ("0010", "Unit 0 thermal output", "kWh"),
 }
 FIELDS.update(R290_OPTIONAL)
 FIELDS.update(R290_METERS)
+FIELDS["heating_output"] = ("derived", "Estimated heating output", "kW")
 
 
 def supported(entry, key):
+    if key == "heating_output":
+        return entry.data.get("model") == "C3 / 17100003"
     if key not in R290_OPTIONAL and key not in R290_METERS:
         return True
     return entry.data.get("model") == "C3 / 17100003" and key in entry.runtime_data.data
@@ -110,6 +121,10 @@ def value(data, key):
         return None
     if key in ("zone1_temp_set", "zone2_temp_set"):
         return n if 0 < n <= 90 else None
+    if key == "waterPressure":
+        return n if 0 <= n < 65535 and n not in (255, 6553.5) else None
+    if key == "tempTp":
+        return n if -60 <= n < 127 else None
     if key == "dhw_temp_set":
         return n if 0 < n <= 100 else None
     if key == "zone2_curve_type":

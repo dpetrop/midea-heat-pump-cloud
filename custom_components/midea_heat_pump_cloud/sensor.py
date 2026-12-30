@@ -20,11 +20,11 @@ class PumpSensor(PumpEntity, SensorEntity):
         super().__init__(entry, key)
         kind = FIELDS[key][2]
         self._attr_device_class = CLASSES.get(kind)
-        if kind not in ("timestamp", "mode", "code", "ratio", "enum"):
+        if kind not in ("timestamp", "mode", "code", "ratio", "enum", "raw"):
             self._attr_native_unit_of_measurement = kind
         if kind == "kWh":
             self._attr_state_class = SensorStateClass.TOTAL_INCREASING
-        elif kind not in ("timestamp", "mode", "code", "enum"):
+        elif kind not in ("timestamp", "mode", "code", "enum", "raw"):
             self._attr_state_class = SensorStateClass.MEASUREMENT
 
     @property
