@@ -1,6 +1,6 @@
 # Midea Heat Pump Cloud · 0.5.1
 
-Document version: 26<br>
+Document version: 27<br>
 Last modified: 2026-12-31
 
 <img src="custom_components/midea_heat_pump_cloud/brand/icon.png" width="88" alt="Midea Heat Pump Cloud">
@@ -77,7 +77,7 @@ Two SmartHome C3 installations have provided real readings. Availability depends
 
 | Heat pump | Wired controller | SmartHome family | Evidence |
 |---|---|---|---|
-| Midea MHC-V10W/D2N8-B2 | KJRH-120L2 | C3 / 17100007 | Home Assistant Green, Wi-Fi 150062000019, HMI V2.0.0.149. Reference installation for 48 readings on 0.2.0. Recorded data replayed with Advisor in Docker. |
+| Midea MHC-V10W/D2N8-B2 | KJRH-120L2 | C3 / 17100007 | Home Assistant Green, Wi-Fi 150062000019, HMI V2.0.0.149. 48 readings confirmed on 0.2.0. Historical measurements from this installation were used to evaluate the Advisor. |
 | Midea M-Thermal Arctic R290 MHC-V16W/D2RN7 | KJRH-120L | C3 / 17100003 | [Community tests in issue #1](https://github.com/dpetrop/midea-heat-pump-cloud/issues/1) confirmed live extended readings on 0.2.8 and additional temperatures, pressure and performance calculations on 0.2.9. Experimental support. |
 
 **Advisor prerequisites.** The second installation lacked a connected room thermostat. Full curve advice has not been verified there. Confirm a numeric room target, room temperature, heating status, compressor frequency and both curve points before expecting a recommendation. A working cloud connection alone cannot supply absent measurements.
@@ -172,7 +172,7 @@ The package includes bilingual documentation, configurable examples and offline 
 
 | Αντλία | Χειριστήριο | Οικογένεια | Τι επαληθεύτηκε |
 |---|---|---|---|
-| Midea MHC-V10W/D2N8-B2 | KJRH-120L2 | C3 / 17100007 | Home Assistant Green, Wi-Fi 150062000019, HMI V2.0.0.149. 48 ενδείξεις στην 0.2.0 και αναπαραγωγή μετρήσεων για τον Advisor σε Docker. |
+| Midea MHC-V10W/D2N8-B2 | KJRH-120L2 | C3 / 17100007 | Home Assistant Green, Wi-Fi 150062000019, HMI V2.0.0.149. Επιβεβαιώθηκαν 48 ενδείξεις στην 0.2.0. Ο Advisor αξιολογήθηκε με πραγματικές μετρήσεις από την εγκατάσταση. |
 | Midea M-Thermal Arctic R290 MHC-V16W/D2RN7 | KJRH-120L | C3 / 17100003 | [Δοκιμές χρήστη στο issue #1](https://github.com/dpetrop/midea-heat-pump-cloud/issues/1). Επιβεβαιώθηκαν πρόσθετες ενδείξεις στην 0.2.8 και θερμοκρασίες, πίεση και υπολογισμοί απόδοσης στην 0.2.9. Πειραματική υποστήριξη. |
 
 Η δεύτερη εγκατάσταση δεν είχε συνδεδεμένο θερμοστάτη χώρου. Η πλήρης αξιολόγηση της καμπύλης δεν έχει επαληθευτεί εκεί. Απαιτούνται έγκυρος στόχος και θερμοκρασία χώρου, κατάσταση θέρμανσης, συχνότητα συμπιεστή και σημεία καμπύλης. Τα διαθέσιμα πεδία εξαρτώνται από εξοπλισμό και firmware.
