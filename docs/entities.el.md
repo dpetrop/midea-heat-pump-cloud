@@ -1,7 +1,7 @@
 # Κατάλογος ενδείξεων
 
-Document version: 4<br>
-Last modified: 2026-12-30
+Document version: 5<br>
+Last modified: 2026-12-31
 
 Τα ενδεικτικά IDs αντιστοιχούν σε όνομα συσκευής Midea Heat Pump. Επιβεβαίωσε στο **Developer Tools → States**. Για το κλειδί της κάρτας αφαίρεσε το domain και το πρόθεμα συσκευής. Οι τέσσερις τιμές 2080 είναι προαιρετικές και διατηρούνται για μία ώρα. Οι περίοδοι ακολουθούν το ρολόι της συσκευής. Ελλιπείς τιμές εμφανίζονται ως μη διαθέσιμες.
 
@@ -77,3 +77,19 @@ Last modified: 2026-12-30
 | `sensor.midea_heat_pump_heating_curve_water_point_1` | °C | 2080 · `t1SetH1` | Στόχος νερού για την εξωτερική θερμοκρασία του σημείου 1. |
 | `sensor.midea_heat_pump_heating_curve_outdoor_point_2` | °C | 2080 · `t4H2` | Εξωτερική θερμοκρασία σημείου 2 της καμπύλης. |
 | `sensor.midea_heat_pump_heating_curve_water_point_2` | °C | 2080 · `t1SetH2` | Στόχος νερού για την εξωτερική θερμοκρασία του σημείου 2. |
+
+## Heat Pump Advisor
+
+Προαιρετική τοπική ανάλυση · [Προφίλ και αποτελέσματα](profile.el.md)
+
+| Entity ID | Ερμηνεία |
+|---|---|
+| `sensor.midea_heat_pump_advisor_assessment` | Τρέχουσες συνθήκες. Έλεγξε coverage, evidence, reference_quality και thermal. |
+| `sensor.midea_heat_pump_advisor_confidence` | Στήριξη τρέχουσας εκτίμησης, διαφορετική από τον βαθμό πρότασης καμπύλης. |
+| `sensor.midea_heat_pump_advisor_last_start` | Συνθήκες στην τελευταία παρατηρημένη εκκίνηση συμπιεστή. Έλεγξε observed_at. |
+| `sensor.midea_heat_pump_advisor_reference_temperature` | Έγκυρη ανεξάρτητη μέτρηση χώρου σε °C. |
+| `sensor.midea_heat_pump_advisor_cold_weather` | Αξιολόγηση ψυχρού τρίτου του εξωτερικού εύρους. |
+| `sensor.midea_heat_pump_advisor_middle_range` | Αξιολόγηση μεσαίου τρίτου. |
+| `sensor.midea_heat_pump_advisor_mild_weather` | Αξιολόγηση ήπιου τρίτου. |
+| `binary_sensor.midea_heat_pump_advisor_ventilation` | Άνοιγμα επαφής ή πιθανός αερισμός. Έλεγξε το evidence. |
+| `binary_sensor.midea_heat_pump_advisor_possible_draft` | Τοπική πτώση σε σύγκριση με ανεξάρτητα ενημερωμένο δωμάτιο. |

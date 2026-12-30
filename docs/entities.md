@@ -1,7 +1,7 @@
 # Entity reference
 
-Document version: 4<br>
-Last modified: 2026-12-30
+Document version: 5<br>
+Last modified: 2026-12-31
 
 Example IDs assume the device name Midea Heat Pump. Check **Developer Tools → States** after setup. Remove the domain and device prefix to get a panel override key. The four 2080 readings are optional and cached for one hour. Periods follow the device clock. Missing values are unavailable.
 
@@ -77,3 +77,19 @@ Example IDs assume the device name Midea Heat Pump. Check **Developer Tools → 
 | `sensor.midea_heat_pump_heating_curve_water_point_1` | °C | 2080 · `t1SetH1` | Water target paired with outdoor point 1. |
 | `sensor.midea_heat_pump_heating_curve_outdoor_point_2` | °C | 2080 · `t4H2` | Outdoor coordinate of curve point 2. |
 | `sensor.midea_heat_pump_heating_curve_water_point_2` | °C | 2080 · `t1SetH2` | Water target paired with outdoor point 2. |
+
+## Heat Pump Advisor
+
+Optional local analysis · [Profile and results](profile.md)
+
+| Entity ID | Interpretation |
+|---|---|
+| `sensor.midea_heat_pump_advisor_assessment` | Current operating context. Inspect coverage, evidence, reference_quality and thermal. |
+| `sensor.midea_heat_pump_advisor_confidence` | Evidence score for the current assessment, separate from the curve grade. |
+| `sensor.midea_heat_pump_advisor_last_start` | Conditions at the last observed compressor start. Check observed_at. |
+| `sensor.midea_heat_pump_advisor_reference_temperature` | Accepted independent room reading in °C. |
+| `sensor.midea_heat_pump_advisor_cold_weather` | Decision for the cold third of the outdoor range. |
+| `sensor.midea_heat_pump_advisor_middle_range` | Decision for the middle third. |
+| `sensor.midea_heat_pump_advisor_mild_weather` | Decision for the mild third. |
+| `binary_sensor.midea_heat_pump_advisor_ventilation` | Contact opening or inferred air change. Check evidence. |
+| `binary_sensor.midea_heat_pump_advisor_possible_draft` | Local drop compared with a separately updated room. |

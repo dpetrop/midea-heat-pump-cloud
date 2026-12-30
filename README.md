@@ -1,17 +1,40 @@
-# Midea Heat Pump Cloud · 0.2.10
+# Midea Heat Pump Cloud · 0.5.1
 
-Document version: 18<br>
-Last modified: 2026-12-30
+Document version: 26<br>
+Last modified: 2026-12-31
 
 <img src="custom_components/midea_heat_pump_cloud/brand/icon.png" width="88" alt="Midea Heat Pump Cloud">
 
 [![Open in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=dpetrop&repository=midea-heat-pump-cloud&category=integration)
 
-[English](#compatibility) · [Ελληνικά](#ελληνικά) · [Marketplace](MARKETPLACE.md) · [Release notes / Σημειώσεις έκδοσης](https://github.com/dpetrop/midea-heat-pump-cloud/releases/latest)
+[English](#heat-pump-advisor) · [Ελληνικά](#ελληνικά) · [Marketplace](MARKETPLACE.md) · [Release notes / Σημειώσεις έκδοσης](https://github.com/dpetrop/midea-heat-pump-cloud/releases/latest)
 
 Read-only Home Assistant integration for Midea C3 air-to-water heat pumps connected to SmartHome. This independent community project uses an unofficial cloud API. It does not expose controls or issue commands to change appliance settings. It works independently of Midea AC LAN.
 
-[Entity reference](docs/entities.md) · [Κατάλογος ενδείξεων](docs/entities.el.md) · [Cards / Κάρτες](docs/cards.md)
+[Heat Pump Advisor · Profile wizard & thermal learning / Οδηγός και θερμική εκμάθηση](docs/advisor.md) · [Entity reference](docs/entities.md) · [Κατάλογος ενδείξεων](docs/entities.el.md) · [Cards / Κάρτες](docs/cards.md)
+
+## Heat Pump Advisor
+
+**Too warm on mild days but comfortable when it freezes?** Select **Mild** to see whether the room repeatedly ran above target, how many days support that finding and which end of the heating curve deserves a closer look.
+
+**Το σπίτι ζεσταίνεται υπερβολικά τις ήπιες ημέρες, ενώ στο κρύο είναι άνετο;** Επίλεξε το ήπιο τμήμα της καμπύλης. Δες πόσο συχνά ο χώρος ξεπέρασε τον στόχο, πόσες ημέρες στηρίζουν την εκτίμηση και ποιο άκρο της καμπύλης αξίζει να ελέγξεις.
+
+| Curve · Where to look | Learning · Which hours counted |
+|---|---|
+| <img src="docs/images/advisor-curve-en.png" width="395" alt="Mild band with eight qualifying days and a recommendation to review Point 2"> | <img src="docs/images/advisor-learning-en.png" width="395" alt="Used and excluded compressor hours, response time, residual heat and heat loss estimates"> |
+
+*Illustrative readings from separate examples. The Advisor never changes pump settings.*
+*Ενδεικτικές μετρήσεις από διαφορετικά παραδείγματα. Ο Advisor δεν αλλάζει τις ρυθμίσεις της αντλίας.*
+
+**Measurements come first.** The Advisor compares actual room and water temperatures against their targets across three outdoor bands. After an interruption it waits for stable heating before counting time again. Construction details help interpret the results. They cannot generate a recommendation without measured evidence.
+
+**Προτεραιότητα έχουν οι πραγματικές μετρήσεις του σπιτιού.** Ο Advisor συγκρίνει τις θερμοκρασίες χώρου και νερού με τους στόχους τους σε τρεις ζώνες εξωτερικής θερμοκρασίας. Μετά από διαταραχή περιμένει να σταθεροποιηθεί η θέρμανση. Τα κατασκευαστικά στοιχεία βοηθούν στην ερμηνεία των αποτελεσμάτων. Από μόνα τους δεν αρκούν για πρόταση.
+
+**Start with six simple answers.** Unknown is fine. Keep the preset settling time and comfort tolerance if unsure. The optional card guides you through the profile in four steps.
+
+**Ξεκίνησε με έξι απλές ερωτήσεις.** Για όσα δεν γνωρίζεις επίλεξε Unknown ή άφησε κενό τον προαιρετικό αριθμό στην κάρτα. Μπορείς να κρατήσεις τις αρχικές τιμές σταθεροποίησης και ανοχής.
+
+[English · Illustrated guide, all settings and results](docs/profile.md) · [Ελληνικά · Οδηγός με εικόνες, όλες οι παράμετροι και τα αποτελέσματα](docs/profile.el.md) · [Card setup / Εγκατάσταση κάρτας](docs/cards.md#heat-pump-advisor)
 
 ## Screenshots · Στιγμιότυπα
 
@@ -50,11 +73,16 @@ Read-only Home Assistant integration for Midea C3 air-to-water heat pumps connec
 
 ## Compatibility
 
-**Tested installation** · Home Assistant Green, Midea MHC-V10W/D2N8-B2 with KJRH-120L2, C3 / 17100007, Wi-Fi firmware 150062000019 and HMI V2.0.0.149. The installed 0.2.0 integration provided the reference readings. This package targets HA 2026.12 or later. No local port, device IP or LAN key is required.
+Two SmartHome C3 installations have provided real readings. Availability depends on firmware and connected sensors.
 
-**Other models** · Discovery accepts SmartHome C3 devices. The exact combination above is the only confirmed setup. Other C3 firmware is experimental. AC appliances and products outside C3 are filtered out.
+| Heat pump | Wired controller | SmartHome family | Evidence |
+|---|---|---|---|
+| Midea MHC-V10W/D2N8-B2 | KJRH-120L2 | C3 / 17100007 | Home Assistant Green, Wi-Fi 150062000019, HMI V2.0.0.149. Reference installation for 48 readings on 0.2.0. Recorded data replayed with Advisor in Docker. |
+| Midea M-Thermal Arctic R290 MHC-V16W/D2RN7 | KJRH-120L | C3 / 17100003 | [Community tests in issue #1](https://github.com/dpetrop/midea-heat-pump-cloud/issues/1) confirmed live extended readings on 0.2.8 and additional temperatures, pressure and performance calculations on 0.2.9. Experimental support. |
 
-The SmartHome query format was tested with a KJRH-120L2 controller, model family 17100007. Other C3 controllers may provide different tables, units or missing readings. One entry monitors one selected pump. The cloud service and an internet connection are required. Separate logins to SmartHome may invalidate a session.
+**Advisor prerequisites.** The second installation lacked a connected room thermostat. Full curve advice has not been verified there. Confirm a numeric room target, room temperature, heating status, compressor frequency and both curve points before expecting a recommendation. A working cloud connection alone cannot supply absent measurements.
+
+This branch targets HA 2026.12 or later. Each entry monitors one pump through SmartHome over the internet. No local port, device IP or LAN key is required. Other C3 firmware is experimental. AC appliances and non-C3 devices are filtered out. Separate logins may invalidate a SmartHome session.
 
 ## Install
 
@@ -130,6 +158,27 @@ The package includes bilingual documentation, configurable examples and offline 
 
 ## Ελληνικά
 
+### Heat Pump Advisor στην πράξη
+
+| Ήπιες ημέρες · Έλεγχος καμπύλης | Προφίλ · Έλεγχος πριν την αποθήκευση |
+|---|---|
+| <img src="docs/images/advisor-curve-el.png" width="395" alt="Ήπια ζώνη με οκτώ ημέρες και πρόταση ελέγχου του δεύτερου σημείου"> | <img src="docs/images/advisor-review-el.png" width="395" alt="Σύνοψη των έξι βασικών απαντήσεων του προφίλ"> |
+
+Στο παράδειγμα ο στόχος είναι 22,5°C και η διάμεση απόκλιση του χώρου είναι +0,7°C σε οκτώ ήπιες ημέρες. Ο Advisor προτείνει να ελέγξεις το δεύτερο σημείο. Το +0,7°C αφορά τη θερμοκρασία χώρου και δεν προσδιορίζει πόσο να αλλάξεις το νερό. Στο ψυχρό τμήμα οι δύο ημέρες παρατήρησης δεν αρκούν ακόμη για συμπέρασμα.
+
+[Οδηγός τεσσάρων βημάτων, πίνακες παραμέτρων και ερμηνεία αποτελεσμάτων](docs/profile.el.md)
+
+### Συμβατότητα
+
+| Αντλία | Χειριστήριο | Οικογένεια | Τι επαληθεύτηκε |
+|---|---|---|---|
+| Midea MHC-V10W/D2N8-B2 | KJRH-120L2 | C3 / 17100007 | Home Assistant Green, Wi-Fi 150062000019, HMI V2.0.0.149. 48 ενδείξεις στην 0.2.0 και αναπαραγωγή μετρήσεων για τον Advisor σε Docker. |
+| Midea M-Thermal Arctic R290 MHC-V16W/D2RN7 | KJRH-120L | C3 / 17100003 | [Δοκιμές χρήστη στο issue #1](https://github.com/dpetrop/midea-heat-pump-cloud/issues/1). Επιβεβαιώθηκαν πρόσθετες ενδείξεις στην 0.2.8 και θερμοκρασίες, πίεση και υπολογισμοί απόδοσης στην 0.2.9. Πειραματική υποστήριξη. |
+
+Η δεύτερη εγκατάσταση δεν είχε συνδεδεμένο θερμοστάτη χώρου. Η πλήρης αξιολόγηση της καμπύλης δεν έχει επαληθευτεί εκεί. Απαιτούνται έγκυρος στόχος και θερμοκρασία χώρου, κατάσταση θέρμανσης, συχνότητα συμπιεστή και σημεία καμπύλης. Τα διαθέσιμα πεδία εξαρτώνται από εξοπλισμό και firmware.
+
+Η έκδοση στοχεύει σε HA 2026.12 ή νεότερο. Κάθε καταχώριση παρακολουθεί μία αντλία μέσω SmartHome και απαιτεί σύνδεση στο διαδίκτυο. Άλλες συσκευές C3 έχουν πειραματική υποστήριξη. Τα κλιματιστικά τύπου AC εξαιρούνται.
+
 ### Διαγνωστικά
 
 **Εκτιμήσεις R290 (17100003).** Στη θέρμανση με συμπιεστή σε λειτουργία και χωρίς απόψυξη, η θερμική ισχύς σε kW εκτιμάται από 1,163 × παροχή (m³/h) × (προσαγωγή − επιστροφή σε °C). Υποθέτουμε νερό χωρίς γλυκόλη. Το στιγμιαίο COP διαιρεί την εκτιμώμενη ισχύ με την ηλεκτρική ισχύ της μονάδας 0. Το συνολικό COP χρησιμοποιεί τον λόγο των αθροιστικών μετρητών θερμικής και ηλεκτρικής ενέργειας της ίδιας μονάδας, σε όλες τις λειτουργίες. Προτεραιότητα έχουν οι ενδείξεις του 2F12. Ελέγξτε τις μονάδες πριν αξιοποιήσετε τις εκτιμήσεις. Η πίεση εμφανίζεται χωρίς μονάδα. Στα διαγνωστικά του 0010, το `derived_fields` δείχνει υπολογισμένες ενδείξεις και το `rejected_fields` απορριφθείσες τιμές μόνο με τα ονόματα των πεδίων.
@@ -146,7 +195,6 @@ The package includes bilingual documentation, configurable examples and offline 
 
 Έλεγξε και κοινοποίησε μόνο τα `data.model_family` και `data.last_poll`. Το αρχείο και το όνομά του μπορεί να περιέχουν άλλα στοιχεία του Home Assistant. Μην ανεβάζεις ολόκληρο το αρχείο, απαντήσεις του cloud, κωδικούς, αναγνωριστικά ή logs. Η αναφορά δείχνει πίνακες και γνωστά ονόματα πεδίων από την τελευταία ανάγνωση, χωρίς τιμές ή πρόσθετη επικοινωνία. Στο `groups` κάθε απάντησης φαίνονται τα αναγνωρισμένα πεδία ανά πίνακα και τύπο δεδομένων. Το `unrecognized_count` (`other` στην κάρτα) περιλαμβάνει και πεδία άλλων πινάκων. Το `unknown_count` μετρά όσα δεν αναγνωρίζει κανένας πίνακας. Το `technical_candidates` δείχνει μόνο προκαθορισμένα τεχνικά ονόματα και τύπους για διερεύνηση, χωρίς να δημιουργεί νέες οντότητες. Το `from_default` δείχνει ποιες ενδείξεις προήλθαν από την αρχική απάντηση όταν ο αντίστοιχος πίνακας ήταν κενός. Η αναγνώριση του C3 / 17100003 δεν επιβεβαιώνει συμβατότητα με τις μετρήσεις.
 
-**Δοκιμασμένο σύστημα** · Home Assistant Green, Midea MHC-V10W/D2N8-B2, χειριστήριο KJRH-120L2, C3 / 17100007, Wi-Fi 150062000019 και HMI V2.0.0.149. Οι μετρήσεις αναφοράς προέρχονται από την εγκατεστημένη 0.2.0. Το πακέτο στοχεύει σε HA 2026.12 ή νεότερο. Άλλες συσκευές C3 μπορεί να αναγνωριστούν αλλά δεν έχουν επιβεβαιωθεί. Τα κλιματιστικά τύπου AC εξαιρούνται.
 
 ### Εγκατάσταση
 

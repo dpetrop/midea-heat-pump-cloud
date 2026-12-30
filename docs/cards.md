@@ -1,7 +1,7 @@
 # Dashboard cards · Κάρτες
 
-Document version: 1<br>
-Last modified: 2026-12-27
+Document version: 2<br>
+Last modified: 2026-12-31
 
 ## Native overview
 
@@ -37,3 +37,13 @@ entities:
 Set `prefix` without domain or trailing underscore. Each `entities` entry overrides one suffix from the [reference](entities.md) on that card only. Remove unused overrides. Set `stale_minutes` above the poll interval. Optional energy `meters` map periods to external kWh counters for the same dates. Leave them out if unavailable.
 
 Στο `prefix` δώσε το πρόθεμα χωρίς domain ή τελική κάτω παύλα. Στο `entities` κάθε κατάληξη του [καταλόγου](entities.el.md) αντιστοιχεί στο δικό σου πλήρες ID για τη συγκεκριμένη κάρτα. Αφαίρεσε όσες αντιστοιχίσεις δεν χρειάζονται. Το `stale_minutes` πρέπει να ξεπερνά το διάστημα ανάγνωσης. Το προαιρετικό `meters` στο energy δέχεται μετρητές kWh για την ίδια περίοδο. Παράλειψέ το αν δεν υπάρχουν.
+
+## Heat Pump Advisor
+
+[English walkthrough](profile.md) · [Οδηγός στα Ελληνικά](profile.el.md)
+
+1. Enable **Heat Pump Advisor** and **Read heating curve points** in **Settings → Devices & services → Midea Heat Pump Cloud → Configure**.
+2. Copy [heat-pump-advisor.js](../examples/heat-pump-advisor.js) to `/config/www/`. In **Settings → Dashboards → Resources → Add resource** register `/local/heat-pump-advisor.js` as a **JavaScript module**. Update the file when upgrading.
+3. Paste [advisor.yaml](../examples/advisor.yaml) in **Edit dashboard → Add card → Manual**. Change the prefix to match your device. Use **Developer Tools → States** to look up IDs. Override the four entities in the example if renamed. Use one pump per card. The card follows Home Assistant's language unless you set `language: en` or `language: el`.
+
+Η προαιρετική κάρτα εγκαθίσταται χωριστά. Ενεργοποίησε τις δύο επιλογές του βήματος 1 και αντέγραψε το αρχείο JavaScript του βήματος 2 στο `/config/www/`. Δήλωσε τον πόρο ως **JavaScript module** και επικόλλησε το YAML του βήματος 3 στο **Edit dashboard → Add card → Manual**. Προσάρμοσε το πρόθεμα ή τα τέσσερα IDs για την ίδια αντλία. Η κάρτα ακολουθεί τη γλώσσα του Home Assistant. Με `language: el` επιλέγεις Ελληνικά. Ανανέωσε το αρχείο JavaScript σε κάθε αναβάθμιση.

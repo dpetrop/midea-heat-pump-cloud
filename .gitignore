@@ -20,3 +20,16 @@ Thumbs.db
 *.webp
 *.png
 !custom_components/midea_heat_pump_cloud/brand/icon*.png
+# Reviewed Advisor documentation screenshots
+!/docs/images/advisor-comfort-el.png
+!/docs/images/advisor-comfort-en.png
+!/docs/images/advisor-curve-el.png
+!/docs/images/advisor-curve-en.png
+!/docs/images/advisor-heating-el.png
+!/docs/images/advisor-heating-en.png
+!/docs/images/advisor-home-el.png
+!/docs/images/advisor-home-en.png
+!/docs/images/advisor-learning-el.png
+!/docs/images/advisor-learning-en.png
+!/docs/images/advisor-review-el.png
+!/docs/images/advisor-review-en.png

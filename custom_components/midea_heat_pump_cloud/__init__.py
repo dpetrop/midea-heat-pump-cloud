@@ -14,6 +14,8 @@ from .cloud import (
     Client, LoginError, failure_summary,
 )
 from .fields import GROUPS
+from .observer import Observer
+from .trend import history_store
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
 
@@ -34,6 +36,7 @@ class PumpCoordinator(DataUpdateCoordinator):
                 async_get_clientsession(hass), entry.data["username"], entry.data["password"]
             )
         self.client.poll_minutes = minutes
+        self.observer = Observer(hass, entry, minutes) if entry.options.get("advisor") else None
 
     async def _async_update_data(self):
         try:
@@ -45,6 +48,8 @@ class PumpCoordinator(DataUpdateCoordinator):
             stage = failure_summary(self.client.report)
             raise UpdateFailed(f"SmartHome data unavailable ({stage})") from None
         data["measured"] = dt_util.utcnow()
+        if self.observer:
+            self.observer.update(data)
         return data
 
 
@@ -52,6 +57,8 @@ async def async_setup_entry(hass, entry):
     coordinator = PumpCoordinator(hass, entry)
     # runtime_data is not available during a failed initial refresh.
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator.client.report
+    if coordinator.observer:
+        await coordinator.observer.trend.load()
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -66,10 +73,13 @@ async def _reload(hass, entry):
 async def async_unload_entry(hass, entry):
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
+    if entry.runtime_data.observer:
+        await entry.runtime_data.observer.trend.flush()
     hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
     return True
 
 
 async def async_remove_entry(hass, entry):
     """Discard a pending snapshot even if setup never completed."""
+    await history_store(hass, entry).async_remove()
     hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)

@@ -44,14 +44,374 @@
   "options": {
     "step": {
       "init": {
-        "title": "Measurements",
+        "title": "Home profile and measurements",
         "data": {
           "minutes": "Polling interval in minutes",
-          "curve": "Read heating curve points"
+          "curve": "Read heating curve points",
+          "advisor": "Heat Pump Advisor",
+          "emitter": "Heating system",
+          "area": "Heated area (0 if unknown)",
+          "dwelling": "Home type",
+          "schedule": "Heating schedule",
+          "controller": "Controller location",
+          "drafts": "Exposed to drafts"
         },
         "data_description": {
-          "minutes": "5 minutes is recommended. Try 2 minutes for short observation sessions. Polling below 5 minutes increases cloud traffic and may trigger SmartHome rate limits. If errors occur, switch to 5–15 minutes."
+          "minutes": "5 minutes is recommended. Try 2 minutes for short observation sessions. Polling below 5 minutes increases cloud traffic and may trigger SmartHome rate limits. If errors occur, switch to 5–15 minutes.",
+          "advisor": "Local read-only analysis. Use 5 minutes. Select contacts with on meaning open. Enable heating curve points for the 28-day assessment.",
+          "area": "Area normalizes heating energy. Include only heated space covered by the heating meters."
+        },
+        "description": "Use 0 for unknown optional measurements. Comfort preferences do not change the pump.",
+        "sections": {
+          "advanced": {
+            "name": "Advanced options",
+            "data": {
+              "reference": "Reference temperature (optional)",
+              "windows": "Window contacts (optional)",
+              "settling": "Settling time",
+              "tolerance": "Room comfort tolerance",
+              "insulation": "Insulation",
+              "glazing": "Windows",
+              "floor_finish": "Floor finish",
+              "dhw": "Domestic hot water",
+              "backup": "Backup heater",
+              "other_heat": "Other heating",
+              "valves": "Zone valves",
+              "secondary_pump": "Secondary pump",
+              "height": "Ceiling height",
+              "built": "Build / renovation year",
+              "walls": "Exposed sides",
+              "rated": "Rated power",
+              "minimum": "Minimum output",
+              "zones": "Zones",
+              "buffer": "Buffer volume",
+              "loss": "Design heat loss",
+              "screed": "Screed thickness",
+              "spacing": "Pipe spacing",
+              "day_temp": "Day preference",
+              "night_temp": "Night preference",
+              "facade": "Exterior insulation",
+              "material": "Insulation material",
+              "frame": "Window frame",
+              "orientation": "Main glazing orientation",
+              "shading": "Shading",
+              "above": "Space above",
+              "below": "Space below",
+              "roof_insulated": "Roof insulation",
+              "floor_insulated": "Floor insulation",
+              "thermal_break": "Frame thermal break",
+              "low_e": "Low-E glazing",
+              "argon": "Argon filling",
+              "thickness": "Insulation thickness",
+              "ach": "Effective air changes",
+              "design_delta": "Design indoor minus outdoor",
+              "wall_area": "Net external walls area",
+              "wall_u": "Net external walls U-value",
+              "window_area": "Windows area",
+              "window_u": "Windows U-value",
+              "floor_area": "Exposed floor area",
+              "floor_u": "Exposed floor U-value",
+              "roof_area": "Exposed roof area",
+              "roof_u": "Exposed roof U-value",
+              "solar": "Solar irradiance (W/m²)"
+            },
+            "data_description": {
+              "settling": "Changing this starts a new observation period.",
+              "tolerance": "Only changes how the Advisor evaluates comfort."
+            }
+          }
         }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "advisor_assessment": {
+        "name": "Advisor · Assessment",
+        "state": {
+          "insufficient_data": "Insufficient data · Check sampling",
+          "window_open": "Window opened · Wait for recovery",
+          "possible_draft": "Possible draft · Compare rooms",
+          "possible_ventilation": "Possible ventilation · Wait for recovery",
+          "target_changed": "Target changed · Wait for stability",
+          "defrost": "Defrost · Exclude from comparison",
+          "unclassified_run": "Unclassified run",
+          "stable_conditions": "Stable conditions"
+        }
+      },
+      "advisor_confidence": {
+        "name": "Advisor · Confidence"
+      },
+      "advisor_last_start": {
+        "name": "Advisor · Last start",
+        "state": {
+          "insufficient_data": "Insufficient data",
+          "window_open": "Window opening",
+          "possible_draft": "Possible local draft",
+          "possible_ventilation": "Possible ventilation",
+          "target_changed": "Target changed",
+          "defrost": "Defrost",
+          "unclassified_run": "Unclassified run",
+          "stable_conditions": "Stable conditions"
+        }
+      },
+      "advisor_reference": {
+        "name": "Advisor · Reference temperature"
+      },
+      "advisor_curve_cold": {
+        "name": "Advisor · Cold weather",
+        "state": {
+          "check_inputs": "Check inputs",
+          "collecting": "Collecting data",
+          "mixed": "Mixed results · Wait",
+          "keep": "Keep curve",
+          "compare_ends": "Compare both endpoints",
+          "review_lower": "Consider lower water temperature",
+          "review_higher": "Consider higher water temperature",
+          "check_rooms": "Check room differences",
+          "check_water": "Check water target and supply",
+          "settling": "Room approaching target · Wait",
+          "check_zones": "Review individual circuits"
+        }
+      },
+      "advisor_curve_middle": {
+        "name": "Advisor · Middle range",
+        "state": {
+          "check_inputs": "Check inputs",
+          "collecting": "Collecting data",
+          "mixed": "Mixed results · Wait",
+          "keep": "Keep curve",
+          "compare_ends": "Compare both endpoints",
+          "review_lower": "Consider lower water temperature",
+          "review_higher": "Consider higher water temperature",
+          "check_rooms": "Check room differences",
+          "check_water": "Check water target and supply",
+          "settling": "Room approaching target · Wait",
+          "check_zones": "Review individual circuits"
+        }
+      },
+      "advisor_curve_mild": {
+        "name": "Advisor · Mild weather",
+        "state": {
+          "check_inputs": "Check inputs",
+          "collecting": "Collecting data",
+          "mixed": "Mixed results · Wait",
+          "keep": "Keep curve",
+          "compare_ends": "Compare both endpoints",
+          "review_lower": "Consider lower water temperature",
+          "review_higher": "Consider higher water temperature",
+          "check_rooms": "Check room differences",
+          "check_water": "Check water target and supply",
+          "settling": "Room approaching target · Wait",
+          "check_zones": "Review individual circuits"
+        }
+      }
+    },
+    "binary_sensor": {
+      "advisor_ventilation": {
+        "name": "Advisor · Ventilation"
+      },
+      "advisor_draft": {
+        "name": "Advisor · Possible draft"
+      }
+    }
+  },
+  "selector": {
+    "emitter": {
+      "options": {
+        "unknown": "Unknown",
+        "underfloor": "Underfloor",
+        "radiators": "Radiators",
+        "fan_coils": "Fan coils",
+        "mixed": "Mixed"
+      }
+    },
+    "dwelling": {
+      "options": {
+        "unknown": "Unknown",
+        "flat": "Apartment",
+        "house": "House",
+        "maisonette": "Maisonette"
+      }
+    },
+    "insulation": {
+      "options": {
+        "unknown": "Unknown",
+        "none": "None",
+        "partial": "Partial",
+        "full": "Full"
+      }
+    },
+    "glazing": {
+      "options": {
+        "unknown": "Unknown",
+        "single": "Single",
+        "double": "Double",
+        "triple": "Triple"
+      }
+    },
+    "floor_finish": {
+      "options": {
+        "unknown": "Unknown",
+        "tile": "Tile",
+        "wood": "Wood",
+        "carpet": "Carpet",
+        "mixed": "Mixed"
+      }
+    },
+    "schedule": {
+      "options": {
+        "unknown": "Unknown",
+        "continuous": "Continuous",
+        "scheduled": "Scheduled"
+      }
+    },
+    "controller": {
+      "options": {
+        "unknown": "Unknown",
+        "hall": "Hallway",
+        "living": "Living room",
+        "bedroom": "Bedroom",
+        "other": "Other"
+      }
+    },
+    "drafts": {
+      "options": {
+        "unknown": "Unknown",
+        "yes": "Yes",
+        "no": "No"
+      }
+    },
+    "dhw": {
+      "options": {
+        "unknown": "Unknown",
+        "yes": "Yes",
+        "no": "No"
+      }
+    },
+    "backup": {
+      "options": {
+        "unknown": "Unknown",
+        "yes": "Yes",
+        "no": "No"
+      }
+    },
+    "other_heat": {
+      "options": {
+        "unknown": "Unknown",
+        "yes": "Yes",
+        "no": "No"
+      }
+    },
+    "valves": {
+      "options": {
+        "unknown": "Unknown",
+        "yes": "Yes",
+        "no": "No"
+      }
+    },
+    "secondary_pump": {
+      "options": {
+        "unknown": "Unknown",
+        "yes": "Yes",
+        "no": "No"
+      }
+    },
+    "facade": {
+      "options": {
+        "unknown": "Unknown",
+        "yes": "Yes",
+        "partial": "Partial",
+        "no": "No"
+      }
+    },
+    "material": {
+      "options": {
+        "unknown": "Unknown",
+        "eps": "EPS",
+        "graphite": "Graphite EPS",
+        "xps": "XPS",
+        "wool": "Mineral wool",
+        "other": "Other"
+      }
+    },
+    "frame": {
+      "options": {
+        "unknown": "Unknown",
+        "aluminium": "Aluminium",
+        "pvc": "PVC",
+        "wood": "Wood",
+        "mixed": "Mixed"
+      }
+    },
+    "orientation": {
+      "options": {
+        "unknown": "Unknown",
+        "north": "North",
+        "south": "South",
+        "east": "East",
+        "west": "West",
+        "mixed": "Mixed"
+      }
+    },
+    "shading": {
+      "options": {
+        "unknown": "Unknown",
+        "none": "None",
+        "fixed": "Fixed",
+        "movable": "Movable",
+        "mixed": "Mixed"
+      }
+    },
+    "above": {
+      "options": {
+        "unknown": "Unknown",
+        "heated": "Heated",
+        "unheated": "Unheated",
+        "outside": "Outside"
+      }
+    },
+    "below": {
+      "options": {
+        "unknown": "Unknown",
+        "heated": "Heated",
+        "unheated": "Unheated",
+        "outside": "Outside"
+      }
+    },
+    "roof_insulated": {
+      "options": {
+        "unknown": "Unknown",
+        "yes": "Yes",
+        "no": "No"
+      }
+    },
+    "floor_insulated": {
+      "options": {
+        "unknown": "Unknown",
+        "yes": "Yes",
+        "no": "No"
+      }
+    },
+    "thermal_break": {
+      "options": {
+        "unknown": "Unknown",
+        "yes": "Yes",
+        "no": "No"
+      }
+    },
+    "low_e": {
+      "options": {
+        "unknown": "Unknown",
+        "yes": "Yes",
+        "no": "No"
+      }
+    },
+    "argon": {
+      "options": {
+        "unknown": "Unknown",
+        "yes": "Yes",
+        "no": "No"
       }
     }
   }

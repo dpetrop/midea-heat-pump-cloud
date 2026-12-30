@@ -1,0 +1,10 @@
+# version: 1
+# last_modified: 2026-12-30
+type: custom:heat-pump-advisor
+prefix: midea_heat_pump
+# language: el
+# entities:
+#   assessment: sensor.example_advisor_assessment
+#   cold_weather: sensor.example_advisor_cold_weather
+#   middle_range: sensor.example_advisor_middle_range
+#   mild_weather: sensor.example_advisor_mild_weather
